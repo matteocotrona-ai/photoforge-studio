@@ -132,6 +132,8 @@ export interface Selection {
   y: number;
   bounds: { x: number; y: number; w: number; h: number };
   edges: Path2D;
+  /** nessun pixel selezionato oltre il 50%: la selezione esiste ma i bordi non sono visibili */
+  faint: boolean;
 }
 
 export interface EditorDocument {

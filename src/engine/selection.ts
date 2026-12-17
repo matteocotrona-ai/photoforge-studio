@@ -50,26 +50,28 @@ export function buildSelection(canvas: HTMLCanvasElement, ox: number, oy: number
   const w = canvas.width;
   const h = canvas.height;
   const d = ctx2d(canvas).getImageData(0, 0, w, h).data;
+  // inside: pixel selezionati almeno al 50% (bordi visibili); limiti: qualunque pixel selezionato
   const inside = new Uint8Array(w * h);
   let minX = w;
   let minY = h;
   let maxX = -1;
   let maxY = -1;
+  let visible = false;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      if (d[(y * w + x) * 4 + 3] >= 128) {
+      const a = d[(y * w + x) * 4 + 3];
+      if (a === 0) continue;
+      if (a >= 128) {
         inside[y * w + x] = 1;
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
+        visible = true;
       }
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
     }
   }
-  if (maxX < 0) {
-    // può esistere selezione morbida sotto la soglia: considerala vuota
-    return null;
-  }
+  if (maxX < 0) return null;
   const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : inside[y * w + x]);
   const path = new Path2D();
   // bordi orizzontali
@@ -104,6 +106,7 @@ export function buildSelection(canvas: HTMLCanvasElement, ox: number, oy: number
     y: oy,
     bounds: { x: ox + minX, y: oy + minY, w: maxX - minX + 1, h: maxY - minY + 1 },
     edges: path,
+    faint: !visible,
   };
 }
 

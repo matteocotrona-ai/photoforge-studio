@@ -221,7 +221,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((s) => ({ doc: { ...s.doc, layers: s.doc.layers.map((l) => (l.id === id ? { ...l, version: nextVersion() } : l)) } })),
   setActiveLayer: (id) => set({ activeLayerId: id, activeGroupId: null }),
   setActiveGroup: (id) => set({ activeGroupId: id }),
-  setSelection: (sel) => set({ selection: sel }),
+  setSelection: (sel) => {
+    set({ selection: sel });
+    if (sel?.faint) get().toast('warning', 'Nessun pixel è selezionato per più del 50%: i bordi della selezione non saranno visibili.');
+  },
   setModal: (m) => set({ modal: m }),
   setBusy: (b) => set({ busy: b }),
   commit: (label) =>
