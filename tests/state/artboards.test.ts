@@ -27,6 +27,16 @@ describe('tavole da disegno', () => {
     expect(activeArtboard().id).toBe(ab2.id);
   });
 
+  it('scegliere poi un livello di un\'altra tavola fa seguire la tavola attiva al livello', () => {
+    withSecondArtboard();
+    selectTool('artboard');
+    dispatchPointer('down', ptr(110, 10));
+    dispatchPointer('up', ptr(110, 10));
+    const s = getState();
+    s.setActiveLayer(s.doc.layers[0].id);
+    expect(activeArtboard().id).toBe(s.doc.artboards[0].id);
+  });
+
   it('eliminare la tavola attiva non tocca le altre e rimuove anche i suoi gruppi', () => {
     const ab2 = withSecondArtboard();
     const s = getState();

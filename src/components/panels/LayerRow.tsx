@@ -2,11 +2,12 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, CornerLeftDown, Eye, EyeOff, Folder, FolderOpen, Frame, Lock, Shapes, Box, Type } from 'lucide-react';
 import type { Layer, LayerGroup } from '../../types/document';
 import { selectionFromLayer } from '../../state/editActions';
-import { reorderLayer, updateGroup } from '../../state/layerActions';
+import { guardEditable, moveLayerIntoGroup, reorderLayer, updateGroup } from '../../state/layerActions';
 import { getState, useEditorStore } from '../../state/useEditorStore';
 import { startTextEditing } from '../../tools/vectorTools';
 import { editSmartContents } from '../../engine/smartObjects';
 import { selectTool } from '../../tools/toolRegistry';
+import { InlineRename } from '../ui/InlineRename';
 
 /** Righe del pannello Livelli: livello (miniature live, occhio, lucchetto, maschera) e gruppo. */
 
@@ -31,25 +32,6 @@ function Thumb({ canvas, version, mask }: { canvas: HTMLCanvasElement; version: 
     ctx.drawImage(canvas, (c.width - w) / 2, (c.height - h) / 2, w, h);
   }, [canvas, version, mask]);
   return <canvas ref={ref} width={52} height={36} className={`w-[30px] h-[22px] ${mask ? '' : 'checker'} border border-[#555]`} />;
-}
-
-function Rename({ value, onDone }: { value: string; onDone: (v: string | null) => void }) {
-  const [v, setV] = useState(value);
-  return (
-    <input
-      autoFocus
-      className="bg-input border border-accent rounded px-1 h-5 w-full min-w-0"
-      value={v}
-      onChange={(e) => setV(e.target.value)}
-      onBlur={() => onDone(v.trim() || null)}
-      onKeyDown={(e) => {
-        e.stopPropagation();
-        if (e.key === 'Enter') onDone(v.trim() || null);
-        if (e.key === 'Escape') onDone(null);
-      }}
-      onClick={(e) => e.stopPropagation()}
-    />
-  );
 }
 
 const TYPE_ICON = { text: Type, shape: Shapes, smart: Box, frame: Frame } as const;
@@ -84,6 +66,7 @@ export const LayerRow = memo(function LayerRow({ layer, active, indent }: { laye
       }}
       onDoubleClick={() => {
         if (layer.type === 'text') {
+          if (!guardEditable(layer)) return;
           selectTool('text');
           startTextEditing(layer.id, false);
         } else if (layer.type === 'smart') editSmartContents(layer.id);
@@ -141,7 +124,7 @@ export const LayerRow = memo(function LayerRow({ layer, active, indent }: { laye
       )}
       <span className="flex-1 min-w-0 truncate" onDoubleClick={(e) => (e.stopPropagation(), setRenaming(true))}>
         {renaming ? (
-          <Rename
+          <InlineRename
             value={layer.name}
             onDone={(v) => {
               setRenaming(false);
@@ -176,19 +159,15 @@ export function GroupRow({ group, active }: { group: LayerGroup; active: boolean
       onDrop={(e) => {
         setOver(false);
         const id = e.dataTransfer.getData(DRAG_MIME);
-        const s = getState();
-        const top = [...s.doc.layers].reverse().find((l) => l.groupId === group.id && l.id !== id);
-        if (id && top) reorderLayer(id, top.id, 'above', group.id);
-        else if (id) {
-          s.updateLayer(id, { groupId: group.id });
-          s.commit('Sposta nel gruppo');
-        }
+        if (id) moveLayerIntoGroup(id, group.id);
       }}
       onClick={() => setActiveGroup(group.id)}
       className={`flex items-center gap-1 h-[30px] pl-1 pr-2 border-b border-[#2f2f2f] ${active ? 'bg-[#3e4a57]' : 'hover:bg-[#2f2f2f]'} ${over ? 'ring-1 ring-accent ring-inset' : ''}`}
     >
       <button
         className="w-6 h-full flex items-center justify-center text-muted hover:text-fg"
+        title={group.visible ? 'Nascondi gruppo' : 'Mostra gruppo'}
+        aria-label={group.visible ? 'Nascondi gruppo' : 'Mostra gruppo'}
         onClick={(e) => {
           e.stopPropagation();
           updateGroup(group.id, { visible: !group.visible }, group.visible ? 'Nascondi gruppo' : 'Mostra gruppo');
@@ -198,6 +177,9 @@ export function GroupRow({ group, active }: { group: LayerGroup; active: boolean
       </button>
       <button
         className="text-muted hover:text-fg"
+        title={group.collapsed ? 'Espandi gruppo' : 'Comprimi gruppo'}
+        aria-label={group.collapsed ? 'Espandi gruppo' : 'Comprimi gruppo'}
+        aria-expanded={!group.collapsed}
         onClick={(e) => {
           e.stopPropagation();
           updateGroup(group.id, { collapsed: !group.collapsed });
@@ -208,11 +190,11 @@ export function GroupRow({ group, active }: { group: LayerGroup; active: boolean
       {group.collapsed ? <Folder size={14} className="text-[#d9b45a]" /> : <FolderOpen size={14} className="text-[#d9b45a]" />}
       <span className="flex-1 min-w-0 truncate ml-1" onDoubleClick={(e) => (e.stopPropagation(), setRenaming(true))}>
         {renaming ? (
-          <Rename
+          <InlineRename
             value={group.name}
             onDone={(v) => {
               setRenaming(false);
-              if (v) updateGroup(group.id, { name: v }, 'Rinomina gruppo');
+              if (v && v !== group.name) updateGroup(group.id, { name: v }, 'Rinomina gruppo');
             }}
           />
         ) : (

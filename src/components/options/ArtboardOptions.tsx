@@ -10,7 +10,7 @@ import { Button, Divider, Label, NumberField, Select } from '../ui/Controls';
 
 function useActiveArtboard(): Artboard {
   // ci si iscrive ai dati da cui dipende la tavola attiva, poi la si risolve con la regola unica
-  useEditorStore((s) => s.activeArtboardId);
+  useEditorStore((s) => s.artboardPick);
   useEditorStore((s) => s.activeLayerId);
   useEditorStore((s) => s.doc.artboards);
   return activeArtboard();

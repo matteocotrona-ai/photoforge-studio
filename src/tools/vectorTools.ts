@@ -130,6 +130,9 @@ const pen: ToolHandler = {
 let textAtStart = '';
 
 export function startTextEditing(layerId: string, isNew: boolean): void {
+  // un'altra modifica di testo in corso va confermata prima (o rimossa, se il testo è vuoto)
+  const current = getState().textEditing;
+  if (current && current.layerId !== layerId) commitTextEditing();
   textAtStart = JSON.stringify(getState().doc.layers.find((l) => l.id === layerId)?.text ?? null);
   useEditorStore.setState({ textEditing: { layerId, isNew }, activeLayerId: layerId });
 }

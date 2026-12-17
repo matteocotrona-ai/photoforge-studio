@@ -31,7 +31,7 @@ export function deleteArtboard(id: string): void {
   const st = getState();
   st.setActiveLayer(st.doc.layers.at(-1)?.id ?? null);
   useEditorStore.setState({
-    activeArtboardId: null,
+    artboardPick: null,
     activeGroupId: groups.some((g) => g.id === s.activeGroupId) ? s.activeGroupId : null,
     selection: null,
   });

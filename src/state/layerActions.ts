@@ -20,7 +20,8 @@ const TYPE_LABEL: Record<Layer['type'], string> = {
 export function activeArtboard(): Artboard {
   const s = getState();
   const abs = s.doc.artboards;
-  return abs.find((a) => a.id === s.activeArtboardId) ?? abs.find((a) => a.id === s.activeLayer()?.artboardId) ?? abs[0];
+  const pick = s.artboardPick && s.artboardPick.layerId === s.activeLayerId ? s.artboardPick.id : null;
+  return abs.find((a) => a.id === pick) ?? abs.find((a) => a.id === s.activeLayer()?.artboardId) ?? abs[0];
 }
 
 export function artboardAt(x: number, y: number): Artboard | null {
@@ -185,6 +186,38 @@ export function reorderLayer(dragId: string, targetId: string, where: 'above' | 
   rest.splice(where === 'above' ? ti + 1 : ti, 0, moved);
   s.patchDoc({ layers: normalizeGroups(rest) });
   s.commit('Sposta livello');
+}
+
+/**
+ * Sposta un livello in cima a un gruppo (anche vuoto). Se il gruppo è su un'altra tavola il livello
+ * la segue, mantenendo la posizione relativa all'origine della tavola.
+ */
+export function moveLayerIntoGroup(layerId: string, groupId: string): void {
+  const s = getState();
+  const group = s.doc.groups.find((g) => g.id === groupId);
+  const drag = s.doc.layers.find((l) => l.id === layerId);
+  if (!group || !drag) return;
+  const top = [...s.doc.layers].reverse().find((l) => l.groupId === groupId && l.id !== layerId);
+  if (top) {
+    reorderLayer(layerId, top.id, 'above', groupId);
+    return;
+  }
+  const from = s.doc.artboards.find((a) => a.id === drag.artboardId) ?? s.doc.artboards[0];
+  const to = s.doc.artboards.find((a) => a.id === group.artboardId) ?? from;
+  const moved: Layer = { ...drag, groupId, artboardId: to.id, x: drag.x + to.x - from.x, y: drag.y + to.y - from.y };
+  const rest = s.doc.layers.filter((l) => l.id !== layerId);
+  // gruppo vuoto: il livello va sopra l'ultimo livello della tavola di destinazione
+  let at = rest.length;
+  for (let i = rest.length - 1; i >= 0; i--) {
+    if (rest[i].artboardId === to.id) {
+      at = i + 1;
+      break;
+    }
+  }
+  rest.splice(at, 0, moved);
+  s.patchDoc({ layers: normalizeGroups(rest) });
+  requestRender();
+  s.commit('Sposta nel gruppo');
 }
 
 /** Garantisce che i livelli di ogni gruppo siano contigui. */
