@@ -132,6 +132,7 @@ export async function contentAwareFill(src: ImageData, hole: Uint8Array, opts: C
     }
   }
   const validCenters: number[] = [];
+  const valid = new Uint8Array(w * h);
   for (let y = sy0; y <= sy1; y++)
     for (let x = sx0; x <= sx1; x++) {
       const x0 = x - half;
@@ -139,7 +140,10 @@ export async function contentAwareFill(src: ImageData, hole: Uint8Array, opts: C
       const x1 = x + half + 1;
       const y1 = y + half + 1;
       const sum = integ[y1 * iw + x1] - integ[y0 * iw + x1] - integ[y1 * iw + x0] + integ[y0 * iw + x0];
-      if (sum === 0) validCenters.push(y * w + x);
+      if (sum === 0) {
+        validCenters.push(y * w + x);
+        valid[y * w + x] = 1;
+      }
     }
   if (!validCenters.length) {
     opts.onProgress?.(1);
@@ -186,10 +190,8 @@ export async function contentAwareFill(src: ImageData, hole: Uint8Array, opts: C
       let best = nnf[i];
       let bestD = best >= 0 ? patchDist(i, best, Infinity) : Infinity;
       const tryC = (c: number) => {
-        if (c < 0) return;
-        const cx = c % w;
-        const cy = (c / w) | 0;
-        if (cx < sx0 || cx > sx1 || cy < sy0 || cy > sy1) return;
+        // solo patch sorgente interamente note (né buco né trasparenza)
+        if (c < 0 || c >= w * h || !valid[c]) return;
         const dd = patchDist(i, c, bestD);
         if (dd < bestD) {
           bestD = dd;
@@ -208,7 +210,7 @@ export async function contentAwareFill(src: ImageData, hole: Uint8Array, opts: C
           const bxp = (best % w) + Math.round((rand() * 2 - 1) * radius);
           const byp = ((best / w) | 0) + Math.round((rand() * 2 - 1) * radius);
           const cand = byp * w + bxp;
-          if (bxp >= sx0 && bxp <= sx1 && byp >= sy0 && byp <= sy1 && !hole[cand]) tryC(cand);
+          if (bxp >= sx0 && bxp <= sx1 && byp >= sy0 && byp <= sy1) tryC(cand);
         } else {
           tryC(validCenters[(rand() * validCenters.length) | 0]);
         }
