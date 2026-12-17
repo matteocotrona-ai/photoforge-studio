@@ -1,9 +1,9 @@
 import type { Artboard, Layer, LayerGroup } from '../types/document';
-import { ctx2d, nextVersion, uid } from '../engine/canvasUtils';
-import { bakeRotation, renderLayerContent } from '../engine/layerRender';
+import { uid } from '../engine/canvasUtils';
+import { renderLayerContent } from '../engine/layerRender';
 import { requestRender } from '../engine/canvasEngine';
-import { drawLayer } from '../engine/compositing';
 import { createRasterLayer, duplicateLayerData } from './docFactory';
+import { rasterizeLayer } from './mergeActions';
 import { getState } from './useEditorStore';
 
 /** Azioni sui livelli: creazione, ordine, gruppi, unione, rasterizzazione, maschere, cornici. */
@@ -195,76 +195,6 @@ export function normalizeGroups(layers: Layer[]): Layer[] {
   return out;
 }
 
-export function mergeDown(id: string): void {
-  const s = getState();
-  const layers = [...s.doc.layers];
-  const i = layers.findIndex((l) => l.id === id);
-  if (i <= 0) {
-    s.toast('info', 'Non esiste un livello sottostante da unire.');
-    return;
-  }
-  const top = layers[i];
-  const below = layers[i - 1];
-  if (below.type !== 'raster') {
-    s.toast('warning', 'Il livello sottostante non è raster: rasterizzalo per unire.', { label: 'Rasterizza', run: () => rasterizeLayer(below.id) });
-    return;
-  }
-  const ctx = ctx2d(below.canvas);
-  ctx.save();
-  ctx.translate(-below.x, -below.y);
-  drawLayer(ctx, top, {});
-  ctx.restore();
-  layers.splice(i, 1);
-  layers[i - 1] = { ...below, version: nextVersion() };
-  s.patchDoc({ layers });
-  s.setActiveLayer(below.id);
-  requestRender(below.id);
-  s.commit('Unisci sotto');
-}
-
-export function flattenImage(): void {
-  const s = getState();
-  const layers: Layer[] = [];
-  for (const ab of s.doc.artboards) {
-    const flat = createRasterLayer(`Sfondo ${ab.name}`, ab);
-    const ctx = ctx2d(flat.canvas);
-    const own = s.doc.layers.filter((l) => l.artboardId === ab.id || (!l.artboardId && ab === s.doc.artboards[0]));
-    ctx.translate(-ab.x, -ab.y);
-    for (const l of own) {
-      const g = s.doc.groups.find((gg) => gg.id === l.groupId);
-      if (!l.visible || (g && !g.visible)) continue;
-      drawLayer(ctx, l, {}, l.opacity * (g?.opacity ?? 1));
-    }
-    layers.push(flat);
-  }
-  s.patchDoc({ layers, groups: [] });
-  s.setActiveLayer(layers[layers.length - 1]?.id ?? null);
-  s.commit('Unisci immagine');
-}
-
-export function rasterizeLayer(id: string): void {
-  const s = getState();
-  const layer = s.doc.layers.find((l) => l.id === id);
-  if (!layer) return;
-  const baked = bakeRotation(layer);
-  s.updateLayer(id, {
-    type: 'raster',
-    canvas: baked.canvas === layer.canvas ? layer.canvas : baked.canvas,
-    x: baked.x,
-    y: baked.y,
-    rotation: 0,
-    text: undefined,
-    shape: undefined,
-    smart: undefined,
-    frame: undefined,
-    mask: layer.rotation ? null : layer.mask,
-  });
-  requestRender(id);
-  s.commit('Rasterizza livello');
-  s.toast('success', `"${layer.name}" rasterizzato.`);
-}
-
-/** Rigenera il canvas dei livelli vettoriali preservando il centro. */
 export function rerenderVector(id: string, patch: Partial<Layer>, label?: string): void {
   const s = getState();
   const layer = s.doc.layers.find((l) => l.id === id);

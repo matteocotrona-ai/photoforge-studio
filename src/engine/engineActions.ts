@@ -1,6 +1,7 @@
 import type { Layer } from '../types/document';
 import { setMaskFromAlpha } from '../state/maskActions';
-import { guardPixels, rasterizeLayer } from '../state/layerActions';
+import { guardPixels } from '../state/layerActions';
+import { rasterizeLayer } from '../state/mergeActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
 import { removeBackground } from './backgroundRemoval';
 import { createCanvas, ctx2d } from './canvasUtils';

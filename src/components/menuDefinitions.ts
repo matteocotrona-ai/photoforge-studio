@@ -10,6 +10,7 @@ import { exportPsd } from '../io/psdIO';
 import * as edit from '../state/editActions';
 import { transformCanvas, trimTransparent } from '../state/imageActions';
 import * as layers from '../state/layerActions';
+import * as merge from '../state/mergeActions';
 import { addMask, deleteMask, invertMask } from '../state/maskActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
 import { flipOrRotateLayer, startTransform } from '../tools/moveAndTransform';
@@ -145,10 +146,10 @@ export function buildMenus(): MenuDef[] {
           SEP,
           { label: 'Nuovo gruppo dal livello', shortcut: 'Ctrl+G', action: () => layers.createGroup() },
           { label: 'Separa gruppo', action: () => g && layers.ungroup(g), disabled: !g },
-          { label: 'Unisci sotto', shortcut: 'Ctrl+E', action: () => l && layers.mergeDown(l.id), disabled: !l },
-          { label: 'Unisci immagine', action: layers.flattenImage },
+          { label: 'Unisci sotto', shortcut: 'Ctrl+E', action: () => l && merge.mergeDown(l.id), disabled: !l },
+          { label: 'Unisci immagine', action: merge.flattenImage },
           SEP,
-          { label: 'Rasterizza livello', action: () => l && layers.rasterizeLayer(l.id), disabled: !l || l.type === 'raster' },
+          { label: 'Rasterizza livello', action: () => l && merge.rasterizeLayer(l.id), disabled: !l || l.type === 'raster' },
           { label: 'Converti in Smart Object', action: () => l && convertToSmart(l.id), disabled: !l || l.type === 'smart' },
           { label: 'Modifica contenuto Smart Object', action: () => l && editSmartContents(l.id), disabled: l?.type !== 'smart' },
           { label: 'Sostituisci contenuto…', action: () => void replaceSmart(), disabled: l?.type !== 'smart' },

@@ -12,7 +12,8 @@ import {
   doPaste,
   doSelectAll,
 } from '../state/editActions';
-import { addRasterLayer, createGroup, duplicateLayer, mergeDown } from '../state/layerActions';
+import { addRasterLayer, createGroup, duplicateLayer } from '../state/layerActions';
+import { mergeDown } from '../state/mergeActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
 import { nudge, startTransform } from '../tools/moveAndTransform';
 import { selectToolByKey, toolCancel, toolEnter, isDragging } from '../tools/toolRegistry';

@@ -34,3 +34,21 @@ export function layerById(id: string): Layer {
   if (!l) throw new Error(`livello ${id} assente`);
   return l;
 }
+
+/** Aggiunge in cima un livello raster della tavola 1 con un rettangolo colorato. */
+export function addRectLayer(name: string, color: string, r: { x: number; y: number; w: number; h: number }, extra: Partial<Layer> = {}): Layer {
+  const s = getState();
+  const ab = s.doc.artboards[0];
+  const canvas = createCanvas(ab.width, ab.height);
+  const ctx = ctx2d(canvas);
+  ctx.fillStyle = color;
+  ctx.fillRect(r.x, r.y, r.w, r.h);
+  const layer = createLayer('raster', name, canvas, { artboardId: ab.id, ...extra });
+  s.patchDoc({ layers: [...s.doc.layers, layer] });
+  s.commit(`Aggiungi ${name}`);
+  return layerById(layer.id);
+}
+
+export function rgbaAt(c: HTMLCanvasElement, x: number, y: number): number[] {
+  return Array.from(ctx2d(c).getImageData(x, y, 1, 1).data);
+}

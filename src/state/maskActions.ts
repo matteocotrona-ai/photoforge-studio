@@ -1,7 +1,7 @@
 import type { Layer } from '../types/document';
 import { createCanvas, ctx2d } from '../engine/canvasUtils';
 import { requestRender } from '../engine/canvasEngine';
-import { rasterizeLayer } from './layerActions';
+import { rasterizeLayer } from './mergeActions';
 import { getState } from './useEditorStore';
 
 /** Maschere di livello: creazione (anche da selezione), applicazione, inversione, eliminazione. */
