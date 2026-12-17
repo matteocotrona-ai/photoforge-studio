@@ -2,7 +2,7 @@ import type { Point, ToolId } from '../types/tools';
 import { getComposite, requestViewRender } from '../engine/canvasEngine';
 import { createCanvas, ctx2d, rgbToHex } from '../engine/canvasUtils';
 import { floodFillMask, maskToCanvas } from '../engine/floodFill';
-import { clipToSelection, worldBounds } from '../engine/selection';
+import { clipToSelection, selectionMaskArray, worldBounds } from '../engine/selection';
 import { guardPaintable } from '../state/layerActions';
 import { editsMask } from '../state/maskActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
@@ -97,23 +97,29 @@ const gradient: ToolHandler = {
     grad.addColorStop(1, s.settings.gradientReverse ? c1 : c2);
     tctx.fillStyle = grad;
     tctx.fillRect(0, 0, tmp.width, tmp.height);
-    clipToSelection(tmp, s.selection, layer);
     const ctx = ctx2d(target);
-    ctx.save();
-    ctx.globalAlpha = s.settings.opacity;
     if (editsMask(layer)) {
-      // sulla maschera la sfumatura definisce direttamente la visibilità (luminanza -> alpha)
-      const img = tctx.getImageData(0, 0, tmp.width, tmp.height);
-      for (let i = 0; i < img.data.length; i += 4) {
-        const lum = (img.data[i] * 0.299 + img.data[i + 1] * 0.587 + img.data[i + 2] * 0.114) / 255;
-        img.data[i + 3] = img.data[i + 3] * lum;
+      // sulla maschera la sfumatura definisce la visibilità (luminanza -> alpha),
+      // mescolata con la maschera esistente in proporzione a selezione × opacità
+      const g = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+      const img = ctx.getImageData(0, 0, target.width, target.height);
+      const sel = s.selection ? selectionMaskArray(s.selection, layer) : null;
+      const opacity = s.settings.opacity;
+      for (let i = 0, p = 0; i < img.data.length; i += 4, p++) {
+        const k = (sel ? sel[p] / 255 : 1) * opacity;
+        if (k <= 0) continue;
+        const want = (g[i] * 0.299 + g[i + 1] * 0.587 + g[i + 2] * 0.114) * (g[i + 3] / 255);
         img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+        img.data[i + 3] = img.data[i + 3] + (want - img.data[i + 3]) * k;
       }
-      tctx.putImageData(img, 0, 0);
-      ctx.globalCompositeOperation = 'copy';
+      ctx.putImageData(img, 0, 0);
+    } else {
+      clipToSelection(tmp, s.selection, layer);
+      ctx.save();
+      ctx.globalAlpha = s.settings.opacity;
+      ctx.drawImage(tmp, 0, 0);
+      ctx.restore();
     }
-    ctx.drawImage(tmp, 0, 0);
-    ctx.restore();
     finishEdit(layer, 'Sfumatura');
   },
 };
