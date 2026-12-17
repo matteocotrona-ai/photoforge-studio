@@ -13,10 +13,13 @@ import { selectionMaskArray } from './selection';
 
 let running = false;
 
-/** Il livello esiste ancora con lo stesso buffer? (annulla/elimina durante l'attesa lo sostituiscono) */
-function unchangedLayer(id: string, canvas: HTMLCanvasElement): Layer | null {
+/**
+ * Il livello esiste ancora con lo stesso buffer (e, se indicata, la stessa versione)?
+ * Annulla/elimina sostituiscono il buffer; un'altra modifica ne cambia la versione.
+ */
+export function unchangedLayer(id: string, canvas: HTMLCanvasElement, version?: number): Layer | null {
   const current = getState().doc.layers.find((l) => l.id === id);
-  if (current && current.canvas === canvas) return current;
+  if (current && current.canvas === canvas && (version === undefined || current.version === version)) return current;
   getState().toast('warning', 'Il livello è stato modificato durante l’elaborazione: risultato scartato. Riprova.');
   return null;
 }

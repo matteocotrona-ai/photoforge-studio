@@ -4,6 +4,7 @@ import { StrokePath, StrokeSession } from '../engine/brushEngine';
 import { requestViewRender } from '../engine/canvasEngine';
 import { ctx2d } from '../engine/canvasUtils';
 import { contentAwareFill } from '../engine/contentAwareFill';
+import { unchangedLayer } from '../engine/engineActions';
 import { blurDab, burnFn, dodgeFn, healBlend, pixelDab, spongeFn } from '../engine/retouchEngine';
 import { buildSelection, polygonMask, selectionAlphaAt, selectionForLayer, selectionMaskArray } from '../engine/selection';
 import { guardPaintable, guardPixels } from '../state/layerActions';
@@ -79,18 +80,22 @@ function cloneTool(heal: boolean): ToolHandler {
           const img = ctx.getImageData(0, 0, l.canvas.width, l.canvas.height);
           const hole = new Uint8Array(mask.length);
           for (let i = 0; i < mask.length; i++) hole[i] = mask[i] > 20 ? 1 : 0;
+          const version = s.doc.layers.find((q) => q.id === l.id)?.version;
           s.setBusy('Correzione al volo…');
-          void contentAwareFill(img, hole, { patchSize: 5 }).then((res) => {
-            const d = img.data;
-            for (let i = 0; i < mask.length; i++) {
-              const m = (mask[i] / 255) * s.settings.opacity;
-              if (m <= 0) continue;
-              for (let c = 0; c < 4; c++) d[i * 4 + c] = d[i * 4 + c] + (res.data[i * 4 + c] - d[i * 4 + c]) * m;
-            }
-            ctx.putImageData(img, 0, 0);
-            getState().setBusy(null);
-            finishEdit(l, 'Pennello correttivo al volo');
-          });
+          void contentAwareFill(img, hole, { patchSize: 5 })
+            .then((res) => {
+              if (!unchangedLayer(l.id, l.canvas, version)) return;
+              const d = img.data;
+              for (let i = 0; i < mask.length; i++) {
+                const m = (mask[i] / 255) * s.settings.opacity;
+                if (m <= 0) continue;
+                for (let c = 0; c < 4; c++) d[i * 4 + c] = d[i * 4 + c] + (res.data[i * 4 + c] - d[i * 4 + c]) * m;
+              }
+              ctx.putImageData(img, 0, 0);
+              finishEdit(l, 'Pennello correttivo al volo');
+            })
+            .catch((e: unknown) => getState().toast('error', `Correzione al volo fallita: ${e instanceof Error ? e.message : String(e)}`))
+            .finally(() => getState().setBusy(null));
         }
       } else finishEdit(layer, 'Timbro clone');
       layer = null;
