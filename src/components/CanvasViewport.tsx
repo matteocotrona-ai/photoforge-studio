@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { startEngine } from '../engine/canvasEngine';
 import { screenToWorld } from '../engine/geometry';
-import { addImageLayer, fileToCanvas, IMAGE_EXT, openFiles, placeInFrame } from '../io/imageIO';
+import { handleDroppedFiles } from '../io/dropFiles';
 import { getState, useEditorStore } from '../state/useEditorStore';
 import { BRUSH_CURSOR_TOOLS, dispatchPointer } from '../tools/toolRegistry';
-import { layerAt, type ToolPointer } from '../tools/toolUtils';
+import type { ToolPointer } from '../tools/toolUtils';
 import { BrushCursor } from './canvas/BrushCursor';
 import { RULER, Ruler } from './canvas/Rulers';
 import { TextEditorOverlay } from './canvas/TextEditorOverlay';
@@ -90,22 +90,7 @@ export function CanvasViewport() {
     setDropHint(false);
     const files = Array.from(e.dataTransfer.files);
     if (!files.length) return;
-    const p = toPointer(e);
-    const docs = files.filter((f) => /\.(psd|json)$/i.test(f.name));
-    const images = files.filter((f) => IMAGE_EXT.test(f.name) || f.type.startsWith('image/'));
-    if (docs.length) await openFiles(docs, 'open');
-    const frameHit = layerAt(p, (l) => l.type === 'frame');
-    for (const img of images) {
-      try {
-        const canvas = await fileToCanvas(img);
-        if (frameHit && !frameHit.locked) placeInFrame(frameHit.id, canvas);
-        else addImageLayer(canvas, img.name, { x: p.x, y: p.y });
-      } catch (err) {
-        getState().toast('error', err instanceof Error ? err.message : 'Immagine non valida');
-      }
-    }
-    const other = files.length - docs.length - images.length;
-    if (other > 0) getState().toast('warning', `${other} file ignorati: formato non supportato.`);
+    await handleDroppedFiles(files, toPointer(e));
   };
 
   return (

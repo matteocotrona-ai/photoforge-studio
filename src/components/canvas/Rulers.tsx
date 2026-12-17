@@ -54,10 +54,11 @@ export function Ruler({ orientation }: { orientation: 'h' | 'v' }) {
         const label = String(Math.round(v));
         if (orientation === 'h') ctx.fillText(label, p + 3, 9);
         else {
+          // il canvas verticale è trasposto via CSS: trasponendo anche il contesto si disegna in
+          // coordinate dello schermo. Le cifre sono impilate dall'alto in basso, come in Photoshop.
           ctx.save();
-          ctx.translate(9, p + 3);
-          ctx.rotate(-Math.PI / 2);
-          ctx.fillText(label, -ctx.measureText(label).width - 3, 0);
+          ctx.transform(0, 1, 1, 0, 0, 0);
+          for (let i = 0; i < label.length; i++) ctx.fillText(label[i], 3, p + 9 + i * 8);
           ctx.restore();
         }
       }
@@ -79,12 +80,13 @@ export function Ruler({ orientation }: { orientation: 'h' | 'v' }) {
   }, [orientation, view, viewport, cursor, selection]);
 
   if (orientation === 'h') return <canvas ref={ref} className="absolute top-0 left-[20px] pointer-events-none" style={{ width: viewport.w, height: RULER }} />;
-  // il righello verticale è disegnato in orizzontale e ruotato di 90°
+  // il righello verticale è disegnato in orizzontale e trasposto (x↔y): la base delle tacche
+  // (y = RULER nel canvas) finisce sul lato destro, accanto al documento
   return (
     <canvas
       ref={ref}
       className="absolute left-0 top-[20px] pointer-events-none origin-top-left"
-      style={{ width: viewport.h, height: RULER, transform: `translateX(${RULER}px) rotate(90deg)` }}
+      style={{ width: viewport.h, height: RULER, transform: 'matrix(0, 1, 1, 0, 0, 0)' }}
     />
   );
 }
