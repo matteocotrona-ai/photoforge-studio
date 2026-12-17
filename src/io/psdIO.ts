@@ -7,7 +7,7 @@ import { applyFilters, isDefaultFilters } from '../engine/filters';
 import { bakeRotation, renderLayerContent } from '../engine/layerRender';
 import { worldBounds } from '../engine/selection';
 import { createArtboard, createDocument, createLayer } from '../state/docFactory';
-import { insertLayer } from '../state/layerActions';
+import { activeArtboard, insertLayer } from '../state/layerActions';
 import { getState } from '../state/useEditorStore';
 import { sanitizeName } from './imageIO';
 
@@ -116,13 +116,19 @@ function importLayer(pl: PsdLayer, groupId: string | null, artboardId: string | 
   return layer;
 }
 
-export function psdToDocument(psd: Psd, name: string): { doc: EditorDocument; approximated: number } {
+/** Livelli senza pixel propri (regolazione, riempimento) non sono rappresentabili come livelli raster. */
+function hasNoPixels(pl: PsdLayer): boolean {
+  return !pl.canvas && !pl.text && (!!pl.adjustment || !!pl.vectorFill);
+}
+
+export function psdToDocument(psd: Psd, name: string): { doc: EditorDocument; approximated: number; skipped: string[] } {
   const doc = createDocument(sanitizeName(name), psd.width, psd.height, 'srgb', 'transparent');
   const defaultAb = doc.artboards[0];
   const layers: Layer[] = [];
   const groups: LayerGroup[] = [];
   const artboards: Artboard[] = [];
   let approximated = 0;
+  const skipped: string[] = [];
   const walk = (children: PsdLayer[], groupId: string | null, path: string, visible: boolean, opacity: number, abId: string | null) => {
     for (const pl of children) {
       if (pl.blendMode && !(Object.values(TO_PSD) as string[]).includes(pl.blendMode) && pl.blendMode !== 'pass through') approximated++;
@@ -147,7 +153,13 @@ export function psdToDocument(psd: Psd, name: string): { doc: EditorDocument; ap
         walk(pl.children, g.id, g.name, g.visible, g.opacity, abId);
         continue;
       }
+      if (hasNoPixels(pl)) {
+        skipped.push(pl.name ?? 'Livello');
+        continue;
+      }
       const layer = importLayer(pl, groupId, abId ?? defaultAb.id);
+      // fuori dai gruppi la visibilità ereditata (tavola nascosta) va applicata al livello stesso
+      if (!groupId) layer.visible = layer.visible && visible;
       layers.push(layer);
     }
   };
@@ -160,10 +172,11 @@ export function psdToDocument(psd: Psd, name: string): { doc: EditorDocument; ap
   doc.artboards = [...(usedDefault || !artboards.length ? [defaultAb] : []), ...artboards];
   doc.layers = layers;
   doc.groups = groups.filter((g) => layers.some((l) => l.groupId === g.id));
-  return { doc, approximated };
+  return { doc, approximated, skipped };
 }
 
-export async function importPsdFile(file: File, mode: 'open' | 'layer'): Promise<void> {
+/** In modalità 'layer' il PSD diventa un oggetto avanzato centrato su `dropAt` o sulla tavola attiva. */
+export async function importPsdFile(file: File, mode: 'open' | 'layer', dropAt?: { x: number; y: number }): Promise<void> {
   const s = getState();
   let psd: Psd;
   try {
@@ -174,15 +187,22 @@ export async function importPsdFile(file: File, mode: 'open' | 'layer'): Promise
   if (mode === 'layer') {
     const composite = psd.canvas ?? compositeFromChildren(psd);
     const { convertToSmart } = await import('../engine/smartObjects');
-    const layer = createLayer('raster', sanitizeName(file.name), cloneCanvas(composite));
+    const ab = activeArtboard();
+    const layer = createLayer('raster', sanitizeName(file.name), cloneCanvas(composite), { artboardId: ab.id });
+    layer.x = Math.round((dropAt?.x ?? ab.x + ab.width / 2) - composite.width / 2);
+    layer.y = Math.round((dropAt?.y ?? ab.y + ab.height / 2) - composite.height / 2);
     insertLayer(layer, s.activeLayerId, 'Inserisci PSD');
     convertToSmart(layer.id);
     return;
   }
-  const { doc, approximated } = psdToDocument(psd, file.name);
+  const { doc, approximated, skipped } = psdToDocument(psd, file.name);
   s.loadDocument(doc, 'Apri PSD');
   s.toast('success', `PSD aperto: ${doc.layers.length} livelli, ${doc.groups.length} gruppi.`);
   if (approximated) s.toast('warning', `${approximated} metodi di fusione non supportati sono stati approssimati.`);
+  if (skipped.length) {
+    const list = skipped.slice(0, 3).join(', ') + (skipped.length > 3 ? ` e altri ${skipped.length - 3}` : '');
+    s.toast('warning', `Livelli di regolazione o riempimento non importati: ${list}. Ricreali dal pannello Regolazioni.`);
+  }
 }
 
 function compositeFromChildren(psd: Psd): HTMLCanvasElement {
@@ -216,8 +236,9 @@ function exportLayer(l: Layer, ox: number, oy: number): PsdLayer {
     clipping: l.clipped,
     canvas: baked.canvas,
   };
-  if (l.mask && !l.rotation) {
-    out.mask = { left: l.x - ox, top: l.y - oy, canvas: exportMask(l.mask), defaultColor: 0, disabled: !l.maskEnabled };
+  if (l.mask) {
+    const m = bakeRotation(l, l.mask);
+    out.mask = { left: m.x - ox, top: m.y - oy, canvas: exportMask(m.canvas), defaultColor: 0, disabled: !l.maskEnabled };
   }
   if (l.type === 'text' && l.text) {
     const [r, g, b] = hexToRgb(l.text.color);

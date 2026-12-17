@@ -1,4 +1,6 @@
-import type { EditorDocument, Layer } from '../types/document';
+import type { Artboard, EditorDocument, Layer, LayerGroup, PathData } from '../types/document';
+import type { SliceRect } from '../types/tools';
+import { createArtboard } from '../state/docFactory';
 import { DEFAULT_FILTERS } from '../types/document';
 import { createCanvas, ctx2d, downloadBlob, loadImage, nextVersion, uid } from '../engine/canvasUtils';
 import { renderLayerContent } from '../engine/layerRender';
@@ -27,7 +29,11 @@ export interface ProjectFile {
 
 const toUrl = (c: HTMLCanvasElement) => c.toDataURL('image/png');
 
-async function fromUrl(url: string): Promise<HTMLCanvasElement> {
+/** Solo immagini incorporate: un riferimento esterno farebbe richieste di rete e "contaminerebbe" il canvas. */
+async function fromUrl(url: unknown): Promise<HTMLCanvasElement> {
+  if (typeof url !== 'string' || !url.startsWith('data:image/')) {
+    throw new Error('Il progetto contiene un riferimento esterno a un’immagine: apertura bloccata per sicurezza.');
+  }
   const img = await loadImage(url);
   const c = createCanvas(img.naturalWidth || img.width, img.naturalHeight || img.height);
   ctx2d(c).drawImage(img, 0, 0);
@@ -52,19 +58,30 @@ export function serializeProject(): ProjectFile {
   };
 }
 
+/** JSON costruito a parti (un livello per volta): evita il limite di lunghezza delle stringhe sui progetti grandi. */
 export async function projectBlob(): Promise<Blob> {
-  return new Blob([JSON.stringify(serializeProject())], { type: 'application/json' });
+  const { doc, ...head } = serializeProject();
+  const { layers, ...meta } = doc;
+  const metaJson = JSON.stringify(meta);
+  const parts: string[] = [JSON.stringify(head).slice(0, -1), ',"doc":', metaJson.slice(0, -1), metaJson.length > 2 ? ',' : '', '"layers":['];
+  layers.forEach((l, i) => parts.push(i ? ',' : '', JSON.stringify(l)));
+  parts.push(']}}');
+  return new Blob(parts, { type: 'application/json' });
 }
 
 export async function saveProject(): Promise<void> {
   const s = getState();
-  const blob = await projectBlob();
   const name = `${sanitizeName(s.doc.name)}.json`;
-  const { saveBlobWithPicker } = await import('./fileSystem');
-  const res = await saveBlobWithPicker(blob, name, 'Progetto PhotoForge', { 'application/json': ['.json'] });
-  if (res === 'cancelled') return;
-  if (res === 'unsupported') downloadBlob(blob, name);
-  s.toast('success', `Progetto salvato: ${name}`);
+  try {
+    const blob = await projectBlob();
+    const { saveBlobWithPicker } = await import('./fileSystem');
+    const res = await saveBlobWithPicker(blob, name, 'Progetto PhotoForge', { 'application/json': ['.json'] });
+    if (res === 'cancelled') return;
+    if (res === 'unsupported') downloadBlob(blob, name);
+    s.toast('success', `Progetto salvato: ${name}`);
+  } catch (e) {
+    s.toast('error', `Salvataggio non riuscito: ${e instanceof Error ? e.message : String(e)}. Il lavoro è ancora aperto: riprova o esporta come PSD.`);
+  }
 }
 
 export async function deserializeProject(data: ProjectFile): Promise<EditorDocument> {
@@ -87,7 +104,30 @@ export async function deserializeProject(data: ProjectFile): Promise<EditorDocum
     if (layer.type === 'text' || layer.type === 'shape') layer.canvas = renderLayerContent(layer);
     layers.push(layer);
   }
-  return { ...data.doc, layers };
+  return normalizeDoc(data.doc, layers);
+}
+
+/** Valori di default per i campi assenti in progetti vecchi o modificati a mano. */
+function normalizeDoc(raw: ProjectFile['doc'], layers: Layer[]): EditorDocument {
+  const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+  const width = Number(raw.width) > 0 ? Number(raw.width) : 1280;
+  const height = Number(raw.height) > 0 ? Number(raw.height) : 720;
+  let artboards = arr<Artboard>(raw.artboards);
+  if (!artboards.length) artboards = [createArtboard('Tavola 1', 0, 0, width, height, 'transparent')];
+  return {
+    ...raw,
+    id: raw.id || uid('doc'),
+    name: typeof raw.name === 'string' && raw.name ? raw.name : 'Progetto',
+    width,
+    height,
+    colorProfile: raw.colorProfile === 'display-p3' || raw.colorProfile === 'cmyk-sim' ? raw.colorProfile : 'srgb',
+    softProof: !!raw.softProof,
+    artboards,
+    groups: arr<LayerGroup>(raw.groups),
+    paths: arr<PathData>(raw.paths),
+    slices: arr<SliceRect>(raw.slices),
+    layers,
+  };
 }
 
 export async function loadProjectFile(file: File): Promise<void> {

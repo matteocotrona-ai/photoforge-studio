@@ -17,19 +17,38 @@ export function sanitizeName(name: string): string {
   return name.replace(/\.[a-z0-9]+$/i, '').replace(/[^\w\-. ]+/g, '_').trim() || 'documento';
 }
 
+/** Lato massimo accettato: oltre, molti browser non riescono ad allocare il canvas. */
+export const MAX_SIDE = 8192;
+
+/** Riduce proporzionalmente le immagini oltre MAX_SIDE, avvisando l'utente. */
+export function limitCanvasSize(c: HTMLCanvasElement, name: string): HTMLCanvasElement {
+  const side = Math.max(c.width, c.height);
+  if (side <= MAX_SIDE) return c;
+  const k = MAX_SIDE / side;
+  const out = createCanvas(Math.max(1, Math.round(c.width * k)), Math.max(1, Math.round(c.height * k)));
+  const ctx = ctx2d(out);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(c, 0, 0, out.width, out.height);
+  getState().toast('warning', `"${name}" (${c.width}×${c.height}) ridimensionata a ${MAX_SIDE} px sul lato lungo: è il limite dei canvas del browser.`);
+  return out;
+}
+
 export async function fileToCanvas(file: Blob): Promise<HTMLCanvasElement> {
+  const name = file instanceof File ? file.name : 'Immagine';
+  let c: HTMLCanvasElement;
   try {
-    if ('createImageBitmap' in window && !(file instanceof File && /svg/i.test(file.type))) {
+    if (typeof createImageBitmap === 'function' && !(file instanceof File && /svg/i.test(file.type))) {
       const bmp = await createImageBitmap(file);
-      const c = createCanvas(bmp.width, bmp.height);
+      c = createCanvas(bmp.width, bmp.height);
       ctx2d(c).drawImage(bmp, 0, 0);
       bmp.close();
-      return c;
+    } else {
+      c = await blobToCanvas(file);
     }
-    return await blobToCanvas(file);
   } catch {
     throw new Error(`Immagine non valida o formato non supportato${file instanceof File ? `: ${file.name}` : ''}`);
   }
+  return limitCanvasSize(c, name);
 }
 
 /** Apre un selettore file nativo e restituisce i file scelti. */
@@ -82,20 +101,36 @@ export function openImageAsDocument(canvas: HTMLCanvasElement, name: string): vo
 }
 
 /** Gestisce file aperti/trascinati: .psd, progetti .json e immagini. */
+/**
+ * In modalità 'open' il primo file diventa il documento e i successivi vengono aggiunti come livelli
+ * (c'è un solo documento aperto). Un progetto .json in modalità 'layer' sostituirebbe il lavoro:
+ * si chiede conferma con l'azione del toast.
+ */
 export async function openFiles(files: File[], mode: 'open' | 'layer', dropAt?: { x: number; y: number }): Promise<void> {
   const s = getState();
+  let current = mode;
   for (const file of files) {
     try {
       if (/\.psd$/i.test(file.name)) {
         const { importPsdFile } = await import('./psdIO');
-        await importPsdFile(file, mode);
+        await importPsdFile(file, current, dropAt);
+        current = 'layer';
       } else if (/\.json$/i.test(file.name)) {
+        if (current === 'layer') {
+          s.toast('warning', `"${file.name}" è un progetto: aprirlo sostituisce il documento attuale e la sua cronologia.`, {
+            label: 'Apri progetto',
+            run: () => void openFiles([file], 'open'),
+          });
+          continue;
+        }
         const { loadProjectFile } = await import('./projectIO');
         await loadProjectFile(file);
+        current = 'layer';
       } else if (IMAGE_EXT.test(file.name) || file.type.startsWith('image/')) {
         const canvas = await fileToCanvas(file);
-        if (mode === 'open') openImageAsDocument(canvas, file.name);
+        if (current === 'open') openImageAsDocument(canvas, file.name);
         else addImageLayer(canvas, file.name, dropAt);
+        current = 'layer';
       } else {
         s.toast('warning', `Formato non supportato: ${file.name}`);
       }
