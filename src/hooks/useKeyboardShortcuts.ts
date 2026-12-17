@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { requestViewRender } from '../engine/canvasEngine';
-import { pasteFromSystem, pickFiles, openFiles } from '../io/imageIO';
+import { pickFiles, openFiles } from '../io/imageIO';
 import { saveProject } from '../io/projectIO';
 import {
   doCopy,
@@ -9,7 +9,6 @@ import {
   doDeselect,
   doFill,
   doInvertSelection,
-  doPaste,
   doSelectAll,
 } from '../state/editActions';
 import { addRasterLayer, createGroup, duplicateLayer } from '../state/layerActions';
@@ -17,6 +16,7 @@ import { mergeDown } from '../state/mergeActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
 import { nudge, startTransform } from '../tools/moveAndTransform';
 import { selectToolByKey, toolCancel, toolEnter, isDragging } from '../tools/toolRegistry';
+import { isCommand, routePaste, toggleFullScreen } from './shortcutRouting';
 
 /** Tutte le scorciatoie da tastiera in stile Photoshop. */
 
@@ -33,10 +33,12 @@ function zoomCenter(factor: number): void {
 
 export function useKeyboardShortcuts(): void {
   useEffect(() => {
+    /** Ultima volta che la finestra ha perso il focus: dopo, gli appunti di sistema possono essere cambiati. */
+    let lastBlurAt = 0;
     const onKeyDown = (e: KeyboardEvent) => {
       const s = getState();
       if (s.modal || isTyping(e) || s.textEditing) return;
-      const ctrl = e.ctrlKey || e.metaKey;
+      const ctrl = isCommand(e);
       const key = e.key.toLowerCase();
 
       if (e.code === 'Space') {
@@ -116,6 +118,11 @@ export function useKeyboardShortcuts(): void {
         s.toast('info', `Opacità strumento: ${Math.round(v * 100)}%`, undefined, 1200);
         return;
       }
+      if (key === 'f' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        toggleFullScreen().catch((err: unknown) => s.toast('error', `Schermo intero non disponibile: ${err instanceof Error ? err.message : String(err)}`));
+        return;
+      }
       if (key === 'x' && !e.shiftKey) {
         s.swapColors();
         return;
@@ -137,12 +144,13 @@ export function useKeyboardShortcuts(): void {
       const s = getState();
       if (s.modal || isTyping(e as unknown as KeyboardEvent) || s.textEditing) return;
       e.preventDefault();
-      void pasteFromSystem(e).then((handled) => {
-        if (!handled) doPaste();
-      });
+      void routePaste(e, lastBlurAt);
     };
 
-    const onBlur = () => useEditorStore.setState({ spacePan: false });
+    const onBlur = () => {
+      lastBlurAt = Date.now();
+      useEditorStore.setState({ spacePan: false });
+    };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);

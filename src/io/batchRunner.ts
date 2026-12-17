@@ -7,7 +7,7 @@ import { canvasToBlob, createCanvas, ctx2d, downloadBlob, yieldToUI } from '../e
 import { proofCanvas } from '../engine/colorManagement';
 import { applyFilters } from '../engine/filters';
 import { maskToCanvas } from '../engine/floodFill';
-import { ensureWritable, readEntry, writeToFolder } from './fileSystem';
+import { ensureWritable, OUTPUT_DIR, readEntry, writeToFolder } from './fileSystem';
 import { fileToCanvas, sanitizeName } from './imageIO';
 
 /** Esecuzione locale di azioni batch sui file di una cartella (nel browser). */
@@ -21,7 +21,19 @@ export const BATCH_LABELS: Record<BatchAction, string> = {
   'cmyk-proof': 'Simula stampa CMYK',
 };
 
-export const OUTPUT_DIR = 'photoforge-output';
+export { OUTPUT_DIR };
+
+/** Nome libero nella destinazione: "foto.webp", poi "foto-2.webp", "foto-3.webp"… */
+function uniqueName(used: Set<string>, dir: string, base: string, ext: string): string {
+  for (let n = 1; ; n++) {
+    const name = `${base}${n > 1 ? `-${n}` : ''}.${ext}`;
+    const key = `${dir}/${name}`.toLowerCase();
+    if (!used.has(key)) {
+      used.add(key);
+      return name;
+    }
+  }
+}
 
 async function entryToCanvas(entry: LocalFileEntry): Promise<HTMLCanvasElement> {
   const file = await readEntry(entry);
@@ -56,6 +68,7 @@ export async function runBatch(job: BatchJob, ctx: BatchContext): Promise<BatchJ
   ctx.onUpdate(j);
   const canWrite = ctx.folder.source === 'fs-access' && (await ensureWritable(ctx.folder).catch(() => false));
   if (!canWrite) j.log.push('Cartella non scrivibile: i risultati verranno scaricati dal browser.');
+  const used = new Set<string>();
   const mime = j.format === 'png' ? 'image/png' : j.format === 'jpg' ? 'image/jpeg' : 'image/webp';
   for (const entry of ctx.entries) {
     if (entry.kind === 'project') {
@@ -101,8 +114,9 @@ export async function runBatch(job: BatchJob, ctx: BatchContext): Promise<BatchJ
         c = flat;
       }
       const blob = await canvasToBlob(c, mime, j.quality);
-      const name = `${sanitizeName(entry.name)}${j.suffix}.${j.format}`;
       const sub = entry.path.includes('/') ? `${OUTPUT_DIR}/${entry.path.split('/').slice(0, -1).join('/')}` : OUTPUT_DIR;
+      // senza cartella scrivibile tutti i file finiscono nei Download: i nomi devono essere unici globalmente
+      const name = uniqueName(used, canWrite ? sub : '', `${sanitizeName(entry.name)}${j.suffix}`, j.format);
       if (canWrite) await writeToFolder(ctx.folder, sub, name, blob);
       else downloadBlob(blob, name);
       j = { ...j, done: j.done + 1, log: [...j.log, `OK ${entry.path} → ${canWrite ? `${sub}/` : ''}${name}`] };

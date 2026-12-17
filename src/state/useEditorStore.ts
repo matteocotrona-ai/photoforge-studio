@@ -94,6 +94,8 @@ export interface EditorState {
   modal: ModalId;
   busy: string | null;
   clipboard: { canvas: HTMLCanvasElement; x: number; y: number } | null;
+  /** Istante (ms) dell'ultima copia interna: decide tra appunti interni e di sistema all'incolla. */
+  clipboardAt: number;
   spacePan: boolean;
   iccProfile: { description: string; colorSpace: string; deviceClass: string } | null;
   rightTab: string;
@@ -167,6 +169,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   modal: null,
   busy: null,
   clipboard: null,
+  clipboardAt: 0,
   spacePan: false,
   iccProfile: null,
   rightTab: 'layers',

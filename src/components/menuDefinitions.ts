@@ -4,7 +4,7 @@ import { requestRender } from '../engine/canvasEngine';
 import { readIccProfile } from '../engine/colorManagement';
 import { runBackgroundRemoval, runContentAwareFill } from '../engine/engineActions';
 import { convertToSmart, editSmartContents, replaceSmartContent } from '../engine/smartObjects';
-import { exportDocument, fileToCanvas, openFiles, pickFiles } from '../io/imageIO';
+import { exportDocument, fileToCanvas, openFiles, pickFiles, sanitizeName } from '../io/imageIO';
 import { saveProject } from '../io/projectIO';
 import { exportPsd } from '../io/psdIO';
 import * as edit from '../state/editActions';
@@ -21,6 +21,16 @@ import type { MenuDef, MenuItem } from './ui/MenuBar';
 
 const SEP: MenuItem = { separator: true };
 const s = () => getState();
+
+/** Esegue un'azione asincrona del menu mostrando l'eventuale errore invece di perderlo. */
+function run(task: () => Promise<unknown>): void {
+  task().catch((e: unknown) => s().toast('error', e instanceof Error ? e.message : String(e)));
+}
+
+async function quickExportPng(): Promise<void> {
+  await exportDocument({ format: 'png', quality: 1, scale: 1, applyProof: false, target: 'artboard' });
+  s().toast('success', `Esportato ${sanitizeName(s().doc.name)}.png.`);
+}
 
 function setProfile(p: ColorProfile): void {
   const st = s();
@@ -69,19 +79,16 @@ export function buildMenus(): MenuDef[] {
       label: 'File',
       items: () => [
         { label: 'Nuovo…', shortcut: 'Ctrl+N', action: () => s().setModal('new') },
-        { label: 'Apri…', shortcut: 'Ctrl+O', action: () => void pickFiles('image/*,.psd,.json', true).then((f) => openFiles(f, 'open')) },
+        { label: 'Apri…', shortcut: 'Ctrl+O', action: () => run(() => pickFiles('image/*,.psd,.json', true).then((f) => openFiles(f, 'open'))) },
         { label: 'Apri cartella locale…', action: () => useEditorStore.setState({ rightTab: 'folder' }) },
         SEP,
-        { label: 'Inserisci immagine (livello / cornice)…', action: () => void pickFiles('image/*', true).then((f) => openFiles(f, 'layer')) },
-        { label: 'Inserisci PSD come Smart Object…', action: () => void pickFiles('.psd').then((f) => openFiles(f, 'layer')) },
+        { label: 'Inserisci immagine (livello / cornice)…', action: () => run(() => pickFiles('image/*', true).then((f) => openFiles(f, 'layer'))) },
+        { label: 'Inserisci PSD come Smart Object…', action: () => run(() => pickFiles('.psd').then((f) => openFiles(f, 'layer'))) },
         SEP,
-        { label: 'Salva progetto (.json)', shortcut: 'Ctrl+S', action: () => void saveProject() },
+        { label: 'Salva progetto (.json)', shortcut: 'Ctrl+S', action: () => run(() => saveProject()) },
         { label: 'Esporta…', shortcut: 'Ctrl+Shift+E', action: () => s().setModal('export') },
-        { label: 'Esporta come PSD', action: () => void exportPsd().catch((e) => s().toast('error', String(e))) },
-        {
-          label: 'Esportazione rapida PNG',
-          action: () => void exportDocument({ format: 'png', quality: 1, scale: 1, applyProof: false, target: 'artboard' }),
-        },
+        { label: 'Esporta come PSD', action: () => run(exportPsd) },
+        { label: 'Esportazione rapida come PNG', action: () => run(quickExportPng) },
       ],
     },
     {
@@ -97,7 +104,7 @@ export function buildMenus(): MenuDef[] {
         SEP,
         { label: 'Riempi con colore di primo piano', shortcut: 'Alt+Canc', action: () => edit.doFill(false) },
         { label: 'Riempi con colore di sfondo', shortcut: 'Ctrl+Canc', action: () => edit.doFill(true) },
-        { label: 'Riempimento in base al contenuto', action: () => void runContentAwareFill() },
+        { label: 'Riempimento in base al contenuto', action: () => run(() => runContentAwareFill()) },
         { label: 'Traccia selezione (dim. pennello)', action: () => edit.doStrokeSelection(s().settings.brushSize) },
         SEP,
         { label: 'Trasformazione libera', shortcut: 'Ctrl+T', action: startTransform },
@@ -131,7 +138,7 @@ export function buildMenus(): MenuDef[] {
             requestRender();
           },
         },
-        { label: 'Carica profilo ICC…', action: () => void loadIcc() },
+        { label: 'Carica profilo ICC…', action: () => run(() => loadIcc()) },
       ],
     },
     {
@@ -152,7 +159,7 @@ export function buildMenus(): MenuDef[] {
           { label: 'Rasterizza livello', action: () => l && merge.rasterizeLayer(l.id), disabled: !l || l.type === 'raster' },
           { label: 'Converti in Smart Object', action: () => l && convertToSmart(l.id), disabled: !l || l.type === 'smart' },
           { label: 'Modifica contenuto Smart Object', action: () => l && editSmartContents(l.id), disabled: l?.type !== 'smart' },
-          { label: 'Sostituisci contenuto…', action: () => void replaceSmart(), disabled: l?.type !== 'smart' },
+          { label: 'Sostituisci contenuto…', action: () => run(() => replaceSmart()), disabled: l?.type !== 'smart' },
           SEP,
           { label: 'Aggiungi maschera (da selezione)', action: () => l && addMask(l.id, true), disabled: !l || !!l.mask },
           { label: 'Inverti maschera', action: () => l && invertMask(l.id), disabled: !l?.mask },
@@ -201,8 +208,8 @@ export function buildMenus(): MenuDef[] {
     {
       label: 'Filtro / Motori',
       items: () => [
-        { label: 'Rimuovi sfondo', action: () => void runBackgroundRemoval() },
-        { label: 'Riempimento in base al contenuto', action: () => void runContentAwareFill() },
+        { label: 'Rimuovi sfondo', action: () => run(() => runBackgroundRemoval()) },
+        { label: 'Riempimento in base al contenuto', action: () => run(() => runContentAwareFill()) },
         { label: 'Usa modello AI (@imgly) se disponibile', checked: s().settings.removeBgUseAI, action: () => s().setSettings({ removeBgUseAI: !s().settings.removeBgUseAI }) },
         SEP,
         { label: 'Scala di grigi', action: () => quickFilter({ grayscale: 100 }) },

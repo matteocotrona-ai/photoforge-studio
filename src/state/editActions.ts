@@ -89,7 +89,7 @@ export function doCopy(): void {
     s.toast('info', 'Nulla da copiare nell’area selezionata.');
     return;
   }
-  useEditorStore.setState({ clipboard: px });
+  useEditorStore.setState({ clipboard: px, clipboardAt: Date.now() });
   px.canvas.toBlob((b) => {
     if (b && navigator.clipboard && 'write' in navigator.clipboard && typeof ClipboardItem !== 'undefined') {
       navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).catch(() => undefined);

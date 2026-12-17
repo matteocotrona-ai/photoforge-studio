@@ -20,6 +20,9 @@ interface FsWindow {
 
 const fsWindow = () => window as unknown as FsWindow;
 
+/** Sottocartella in cui l'elaborazione batch scrive i risultati: non va rielencata come sorgente. */
+export const OUTPUT_DIR = 'photoforge-output';
+
 export function isFsAccessSupported(): boolean {
   return typeof fsWindow().showDirectoryPicker === 'function';
 }
@@ -36,9 +39,15 @@ async function listDir(dir: DirHandleExt, path: string, recursive: boolean, out:
     if (h.kind === 'file') {
       const kind = classify(h.name);
       if (kind === 'other') continue;
-      const file = await (h as FileSystemFileHandle).getFile();
+      let file: File;
+      try {
+        file = await (h as FileSystemFileHandle).getFile();
+      } catch {
+        // file bloccato o rimosso durante la lettura: lo si salta senza perdere il resto della cartella
+        continue;
+      }
       out.push({ id: uid('f'), name: h.name, path: `${path}${h.name}`, kind, size: file.size, lastModified: file.lastModified, handle: h as FileSystemFileHandle, file: null });
-    } else if (recursive && depth < 4 && !h.name.startsWith('.')) {
+    } else if (recursive && depth < 4 && !h.name.startsWith('.') && !(depth === 0 && h.name === OUTPUT_DIR)) {
       await listDir(h as DirHandleExt, `${path}${h.name}/`, recursive, out, depth + 1);
     }
   }
@@ -100,7 +109,7 @@ export function openFolderFallback(): Promise<LocalFolder> {
       const rel = (f: File) => (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
       const root = rel(files[0]).split('/')[0] || 'Cartella';
       const entries: LocalFileEntry[] = files
-        .filter((f) => classify(f.name) !== 'other')
+        .filter((f) => classify(f.name) !== 'other' && rel(f).split('/')[1] !== OUTPUT_DIR)
         .map((f) => ({
           id: uid('f'),
           name: f.name,
