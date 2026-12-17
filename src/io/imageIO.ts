@@ -8,6 +8,7 @@ import { worldBounds } from '../engine/selection';
 import { createDocument, createRasterLayer } from '../state/docFactory';
 import { activeArtboard, insertLayer, rerenderVector } from '../state/layerActions';
 import { getState } from '../state/useEditorStore';
+import { loadProjectFile } from './projectIO';
 
 /** Importazione immagini (dialog, drag & drop, appunti) ed esportazione PNG/JPG/WebP con sezioni. */
 
@@ -123,7 +124,6 @@ export async function openFiles(files: File[], mode: 'open' | 'layer', dropAt?: 
           });
           continue;
         }
-        const { loadProjectFile } = await import('./projectIO');
         await loadProjectFile(file);
         current = 'layer';
       } else if (IMAGE_EXT.test(file.name) || file.type.startsWith('image/')) {

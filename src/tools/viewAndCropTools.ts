@@ -90,7 +90,7 @@ const crop: ToolHandler = {
 };
 
 /** Applica il ritaglio alla tavola attiva; con una sola tavola il documento viene riportato all'origine. */
-export function applyCrop(c: CropRect): void {
+export function applyCrop(c: CropRect, label = 'Ritaglia'): void {
   const s = getState();
   const ab = activeArtboard();
   const x = Math.round(c.x);
@@ -113,7 +113,7 @@ export function applyCrop(c: CropRect): void {
   s.patchDoc({ artboards, layers, slices, paths, width: w, height: h });
   useEditorStore.setState({ crop: null, selection: null });
   requestRender();
-  s.commit('Ritaglia');
+  s.commit(label);
   s.fitToScreen();
 }
 

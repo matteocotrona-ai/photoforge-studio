@@ -6,7 +6,6 @@ import { runBackgroundRemoval, runContentAwareFill } from '../engine/engineActio
 import { convertToSmart, editSmartContents, replaceSmartContent } from '../engine/smartObjects';
 import { exportDocument, fileToCanvas, openFiles, pickFiles, sanitizeName } from '../io/imageIO';
 import { saveProject } from '../io/projectIO';
-import { exportPsd } from '../io/psdIO';
 import * as edit from '../state/editActions';
 import { transformCanvas, trimTransparent } from '../state/imageActions';
 import * as layers from '../state/layerActions';
@@ -88,7 +87,7 @@ export function buildMenus(): MenuDef[] {
         SEP,
         { label: 'Salva progetto (.json)', shortcut: 'Ctrl+S', action: () => run(() => saveProject()) },
         { label: 'Esporta…', shortcut: 'Ctrl+Shift+E', action: () => s().setModal('export') },
-        { label: 'Esporta come PSD', action: () => run(exportPsd) },
+        { label: 'Esporta come PSD', action: () => run(() => import('../io/psdIO').then((m) => m.exportPsd())) },
         { label: 'Esportazione rapida come PNG', action: () => run(quickExportPng) },
       ],
     },

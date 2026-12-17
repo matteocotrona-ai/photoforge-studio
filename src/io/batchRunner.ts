@@ -1,4 +1,3 @@
-import { readPsd } from 'ag-psd';
 import type { LayerFilters } from '../types/document';
 import { DEFAULT_FILTERS } from '../types/document';
 import type { BatchAction, BatchJob, LocalFileEntry, LocalFolder } from '../types/workspace';
@@ -38,6 +37,8 @@ function uniqueName(used: Set<string>, dir: string, base: string, ext: string): 
 async function entryToCanvas(entry: LocalFileEntry): Promise<HTMLCanvasElement> {
   const file = await readEntry(entry);
   if (entry.kind === 'psd') {
+    // ag-psd viene caricato solo quando serve, per non appesantire l'avvio dell'editor
+    const { readPsd } = await import('ag-psd');
     const psd = readPsd(await file.arrayBuffer(), { skipThumbnail: true, skipLayerImageData: true });
     if (!psd.canvas) throw new Error('PSD senza immagine composita (salvalo con "Massimizza compatibilità")');
     return psd.canvas;

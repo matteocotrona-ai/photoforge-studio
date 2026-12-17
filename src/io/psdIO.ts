@@ -10,6 +10,8 @@ import { createArtboard, createDocument, createLayer } from '../state/docFactory
 import { activeArtboard, insertLayer } from '../state/layerActions';
 import { getState } from '../state/useEditorStore';
 import { sanitizeName } from './imageIO';
+import { saveBlobWithPicker } from './fileSystem';
+import { convertToSmart } from '../engine/smartObjects';
 
 /** Import/Export .PSD con ag-psd: livelli, gruppi (anche annidati), tavole, visibilità, opacità, fusione, maschere, testi, clipping. */
 
@@ -186,7 +188,6 @@ export async function importPsdFile(file: File, mode: 'open' | 'layer', dropAt?:
   }
   if (mode === 'layer') {
     const composite = psd.canvas ?? compositeFromChildren(psd);
-    const { convertToSmart } = await import('../engine/smartObjects');
     const ab = activeArtboard();
     const layer = createLayer('raster', sanitizeName(file.name), cloneCanvas(composite), { artboardId: ab.id });
     layer.x = Math.round((dropAt?.x ?? ab.x + ab.width / 2) - composite.width / 2);
@@ -282,7 +283,6 @@ export async function exportPsd(): Promise<void> {
   const buffer = writePsd(psd, { generateThumbnail: true, noBackground: true });
   const blob = new Blob([buffer], { type: 'image/vnd.adobe.photoshop' });
   const name = `${sanitizeName(s.doc.name)}.psd`;
-  const { saveBlobWithPicker } = await import('./fileSystem');
   const res = await saveBlobWithPicker(blob, name, 'Documento Photoshop', { 'image/vnd.adobe.photoshop': ['.psd'] });
   if (res === 'cancelled') return;
   if (res === 'unsupported') downloadBlob(blob, name);

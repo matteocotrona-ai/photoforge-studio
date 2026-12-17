@@ -75,14 +75,12 @@ export type Anchor = 'tl' | 't' | 'tr' | 'l' | 'c' | 'r' | 'bl' | 'b' | 'br';
 
 /** Dimensione quadro della tavola attiva con punto di ancoraggio. */
 export function canvasSize(newW: number, newH: number, anchor: Anchor): void {
-  const s = getState();
-  const active = s.activeLayer();
-  const ab = s.doc.artboards.find((a) => a.id === active?.artboardId) ?? s.doc.artboards[0];
+  const ab = activeArtboard();
   const fx = anchor.includes('l') ? 0 : anchor.includes('r') ? 1 : 0.5;
   const fy = anchor.startsWith('t') ? 0 : anchor.startsWith('b') ? 1 : 0.5;
   const x = ab.x - (newW - ab.width) * fx;
   const y = ab.y - (newH - ab.height) * fy;
-  applyCrop({ x, y, w: newW, h: newH });
+  applyCrop({ x, y, w: newW, h: newH }, 'Dimensione quadro');
 }
 
 /** Ruota o riflette l'intero quadro (tutte le tavole) attorno al centro del mondo. */

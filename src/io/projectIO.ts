@@ -6,6 +6,7 @@ import { createCanvas, ctx2d, downloadBlob, loadImage, nextVersion, uid } from '
 import { renderLayerContent } from '../engine/layerRender';
 import { getState } from '../state/useEditorStore';
 import { sanitizeName } from './imageIO';
+import { saveBlobWithPicker } from './fileSystem';
 
 /** Salvataggio/caricamento del progetto completo in .json (buffer in base64 PNG). */
 
@@ -74,7 +75,6 @@ export async function saveProject(): Promise<void> {
   const name = `${sanitizeName(s.doc.name)}.json`;
   try {
     const blob = await projectBlob();
-    const { saveBlobWithPicker } = await import('./fileSystem');
     const res = await saveBlobWithPicker(blob, name, 'Progetto PhotoForge', { 'application/json': ['.json'] });
     if (res === 'cancelled') return;
     if (res === 'unsupported') downloadBlob(blob, name);
