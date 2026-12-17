@@ -42,7 +42,7 @@ export async function runBackgroundRemoval(): Promise<void> {
     }
     const alpha = maskToCanvas(res.mask, layer.canvas.width, layer.canvas.height);
     const current = getState().doc.layers.find((l) => l.id === layer.id);
-    if (current?.mask) {
+    if (current?.mask && current.maskEnabled) {
       const ctx = ctx2d(alpha);
       ctx.globalCompositeOperation = 'destination-in';
       ctx.drawImage(current.mask, 0, 0);
@@ -76,7 +76,7 @@ export async function runContentAwareFill(): Promise<void> {
   let fromMask = false;
   if (s.selection) {
     weights = selectionMaskArray(s.selection, layer);
-  } else if (layer.mask) {
+  } else if (layer.mask && layer.maskEnabled) {
     fromMask = true;
     const md = ctx2d(layer.mask).getImageData(0, 0, w, h).data;
     weights = new Uint8Array(w * h);

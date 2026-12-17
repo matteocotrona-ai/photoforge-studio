@@ -34,7 +34,7 @@ export function convertToSmart(id: string): void {
     x += b.x;
     y += b.y;
   }
-  if (layer.mask) {
+  if (layer.mask && layer.maskEnabled) {
     const masked = cloneCanvas(source);
     const mctx = ctx2d(masked);
     mctx.globalCompositeOperation = 'destination-in';

@@ -162,6 +162,7 @@ export function removeBackgroundLocal(img: ImageData): Uint8Array {
   }
   // rimozione isole di primo piano troppo piccole
   const seen = new Uint8Array(n);
+  const island = new Uint8Array(n);
   const minArea = Math.max(24, n * 0.0015);
   for (let s = 0; s < n; s++) {
     if (bg[s] || seen[s]) continue;
@@ -176,12 +177,20 @@ export function removeBackgroundLocal(img: ImageData): Uint8Array {
         comp.push(j);
       }
     }
-    if (comp.length < minArea) for (const i of comp) bg[i] = 1;
+    if (comp.length < minArea)
+      for (const i of comp) {
+        bg[i] = 1;
+        island[i] = 1;
+      }
   }
   // alpha morbido ai bordi: transizione basata sulla distanza colore
   for (let i = 0; i < n; i++) {
     if (!bg[i]) {
       mask[i] = 255;
+      continue;
+    }
+    if (island[i]) {
+      mask[i] = 0;
       continue;
     }
     const t = (dist[i] - thr * 0.55) / (thr * 0.45);
