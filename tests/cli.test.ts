@@ -112,3 +112,25 @@ describe('scripts/batch-process.mjs', () => {
     expect(await readdir(join(dir, 'out'))).toEqual(['ok.png']);
   });
 });
+
+describe('CLI, casi limite', () => {
+  it('accetta una qualità decimale (arrotondata) e un preset con formato PSD (salvato in PNG)', async () => {
+    await png(join(dir, 'in/q.png'), 8, 8, { r: 10, g: 20, b: 30 });
+    const r1 = await cli('--input', join(dir, 'in'), '--output', join(dir, 'out1'), '--format', 'jpg', '--quality', '85.5');
+    expect(r1.code).toBe(0);
+    expect(await readdir(join(dir, 'out1'))).toEqual(['q.jpg']);
+    await writeFile(join(dir, 'ps.json'), JSON.stringify({ format: 'psd', quality: 90, maxSize: 0 }));
+    const r2 = await cli('--input', join(dir, 'in'), '--output', join(dir, 'out2'), '--preset', join(dir, 'ps.json'));
+    expect(r2.code).toBe(0);
+    expect(r2.out).toMatch(/PNG/);
+    expect(await readdir(join(dir, 'out2'))).toEqual(['q.png']);
+  });
+
+  it('converte i dati PSD a 16 e 32 bit per canale in 8 bit come l’editor', async () => {
+    const { to8bit } = await import('../scripts/lib/process.mjs');
+    const d16 = to8bit({ width: 1, height: 1, data: new Uint16Array([65535, 32768, 0, 65535]) });
+    expect([...d16]).toEqual([255, 128, 0, 255]);
+    const d32 = to8bit({ width: 1, height: 1, data: new Float32Array([1, 0.5, 0, 1]) });
+    expect([...d32]).toEqual([255, Math.round(Math.pow(0.5, 1 / 2.2) * 255), 0, 255]);
+  });
+});

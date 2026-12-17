@@ -60,3 +60,14 @@ describe('finestra modale', () => {
     expect(document.activeElement).toBe(ok);
   });
 });
+
+describe('barra dei menu col mouse', () => {
+  it('Esc chiude un menu aperto col clic anche se il focus non è nella barra', () => {
+    render(<MenuBar menus={MENUS} />);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    expect(screen.getByRole('menu')).toBeTruthy();
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+});

@@ -39,13 +39,15 @@ export function NumberField({ value, onChange, onCommit, min, max, step = 1, suf
     if (!dirty.current) setDraft(show(value));
   }, [value]);
 
-  const clamp = (v: number) => {
-    const d = decimalsOf(step);
-    let out = Number(v.toFixed(d));
+  /** Limita a [min, max] senza toccare i decimali digitati (es. 12,5° con passo 1). */
+  const limit = (v: number) => {
+    let out = v;
     if (min !== undefined) out = Math.max(min, out);
     if (max !== undefined) out = Math.min(max, out);
     return out;
   };
+  /** Frecce e trascinamento: arrotonda ai decimali del passo per evitare errori di virgola mobile. */
+  const snap = (v: number) => limit(Number(v.toFixed(decimalsOf(step))));
   const parse = (raw: string) => parseFloat(raw.replace(',', '.'));
   const inRange = (v: number) => (min === undefined || v >= min) && (max === undefined || v <= max);
   const begin = () => {
@@ -60,7 +62,7 @@ export function NumberField({ value, onChange, onCommit, min, max, step = 1, suf
       setDraft(show(value));
       return;
     }
-    const v = clamp(parsed);
+    const v = limit(parsed);
     setDraft(show(v));
     if (v !== value) onChange(v);
     if (v !== start.current) onCommit?.(v);
@@ -68,7 +70,7 @@ export function NumberField({ value, onChange, onCommit, min, max, step = 1, suf
   const nudge = (dir: number, big: boolean) => {
     begin();
     const base = parse(draft);
-    const v = clamp((Number.isNaN(base) ? value : base) + dir * step * (big ? 10 : 1));
+    const v = snap((Number.isNaN(base) ? value : base) + dir * step * (big ? 10 : 1));
     setDraft(show(v));
     if (v !== value) onChange(v);
   };
@@ -139,7 +141,7 @@ export function NumberField({ value, onChange, onCommit, min, max, step = 1, suf
         onPointerMove={(e) => {
           const s = scrub.current;
           if (!s || s.id !== e.pointerId) return;
-          const v = clamp(s.from + Math.round(e.clientX - s.x) * step * (e.shiftKey ? 10 : 1));
+          const v = snap(s.from + Math.round(e.clientX - s.x) * step * (e.shiftKey ? 10 : 1));
           if (v === s.last) return;
           s.last = v;
           setDraft(show(v));

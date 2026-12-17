@@ -26,6 +26,27 @@ export function outputFormat(settings, inputPath) {
   return { format, note: '' };
 }
 
+/**
+ * Converte i pixel di un PSD a 8 bit per canale con la stessa formula di ag-psd nel browser:
+ * 16 bit -> byte alto, 32 bit (lineare) -> gamma 2.2.
+ */
+export function to8bit(pixelData) {
+  const src = pixelData.data;
+  if (src instanceof Uint8ClampedArray || src instanceof Uint8Array) return new Uint8ClampedArray(src.buffer, src.byteOffset, src.length);
+  const out = new Uint8ClampedArray(src.length);
+  if (src instanceof Float32Array) {
+    for (let i = 0; i < src.length; i += 4) {
+      out[i] = Math.round(Math.pow(src[i], 1 / 2.2) * 255);
+      out[i + 1] = Math.round(Math.pow(src[i + 1], 1 / 2.2) * 255);
+      out[i + 2] = Math.round(Math.pow(src[i + 2], 1 / 2.2) * 255);
+      out[i + 3] = Math.round(src[i + 3] * 255);
+    }
+  } else {
+    for (let i = 0; i < src.length; i++) out[i] = src[i] >>> 8;
+  }
+  return out;
+}
+
 async function readPixels(path) {
   if (extensionOf(path) === 'psd') {
     const { initializeCanvas, readPsd } = await import('ag-psd');
@@ -44,7 +65,8 @@ async function readPixels(path) {
       useImageData: true,
     });
     if (!psd.imageData) throw new Error('PSD senza immagine composita: salvalo in Photoshop con "Massimizza compatibilità"');
-    const { data, width, height } = psd.imageData;
+    const { width, height } = psd.imageData;
+    const data = to8bit(psd.imageData);
     return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), { raw: { width, height, channels: 4 } });
   }
   // rotate() senza argomenti applica l'orientamento EXIF, come fa il browser all'apertura
@@ -54,8 +76,8 @@ async function readPixels(path) {
 /** Elabora un file e restituisce il buffer codificato nel formato di uscita. */
 export async function processImage(path, settings, format) {
   const engine = await loadEngine();
-  let img = await readPixels(path);
-  if (settings.resize > 0) img = img.resize({ width: settings.resize, height: settings.resize, fit: 'inside', withoutEnlargement: true });
+  const img = await readPixels(path);
+  // come il batch dell'editor: regolazioni e sfondo a piena risoluzione, ridimensionamento alla fine
   const { data, info } = await img.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   let pixels = makeImageData(data, info.width, info.height);
 
@@ -68,9 +90,10 @@ export async function processImage(path, settings, format) {
     for (let i = 0; i < mask.length; i++) d[i * 4 + 3] = Math.round((d[i * 4 + 3] * mask[i]) / 255);
   }
 
-  const out = sharp(Buffer.from(pixels.data.buffer, pixels.data.byteOffset, pixels.data.byteLength), {
+  let out = sharp(Buffer.from(pixels.data.buffer, pixels.data.byteOffset, pixels.data.byteLength), {
     raw: { width: pixels.width, height: pixels.height, channels: 4 },
   });
+  if (settings.resize > 0) out = out.resize({ width: settings.resize, height: settings.resize, fit: 'inside', withoutEnlargement: true });
   if (format === 'jpg') return out.flatten({ background: '#ffffff' }).jpeg({ quality: settings.quality, mozjpeg: true }).toBuffer();
   if (format === 'webp') return out.webp({ quality: settings.quality, alphaQuality: 100 }).toBuffer();
   return out.png({ compressionLevel: 9 }).toBuffer();

@@ -48,6 +48,7 @@ async function main(argv) {
     return 0;
   }
   const preset = cli.preset ? await readPreset(cli.preset) : {};
+  if (preset.formatNote && !cli.format) console.log(preset.formatNote);
   const settings = mergeSettings(preset, cli);
   const { input, output } = await checkFolders(settings);
   const files = await listImages(input, { recursive: settings.recursive, outputDir: output });

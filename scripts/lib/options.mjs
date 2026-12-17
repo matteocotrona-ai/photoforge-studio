@@ -31,6 +31,7 @@ export class UsageError extends Error {}
 const VALUE_OPTIONS = new Set(['input', 'output', 'format', 'quality', 'resize', 'brightness', 'saturation', 'suffix', 'preset']);
 const FLAG_OPTIONS = new Set(['grayscale', 'remove-bg', 'cmyk-proof', 'recursive', 'help']);
 const FORMATS = ['png', 'jpg', 'webp'];
+const LAYERED_FORMATS = ['psd', 'tif', 'tiff'];
 
 function toNumber(name, raw, min, max) {
   const n = Number(raw);
@@ -67,7 +68,7 @@ export function parseArgs(argv) {
     preset: raw.preset,
     recursive: Boolean(raw.recursive),
     format: raw.format?.toLowerCase().replace('jpeg', 'jpg'),
-    quality: raw.quality !== undefined ? toNumber('quality', raw.quality, 1, 100) : undefined,
+    quality: raw.quality !== undefined ? Math.round(toNumber('quality', raw.quality, 1, 100)) : undefined,
     resize: raw.resize !== undefined ? Math.round(toNumber('resize', raw.resize, 1, 30000)) : undefined,
     brightness: raw.brightness !== undefined ? toNumber('brightness', raw.brightness, -100, 100) : undefined,
     saturation: raw.saturation !== undefined ? toNumber('saturation', raw.saturation, -100, 100) : undefined,
@@ -89,10 +90,15 @@ export async function readPreset(path) {
   if (!data || typeof data !== 'object') throw new UsageError(`Preset non valido (${path}): atteso un oggetto JSON.`);
   const preset = {};
   if (data.format !== undefined) {
-    if (!FORMATS.includes(data.format)) throw new UsageError(`Preset non valido: formato "${data.format}" (ammessi ${FORMATS.join(', ')}).`);
-    preset.format = data.format;
+    const format = String(data.format).toLowerCase().replace('jpeg', 'jpg');
+    if (FORMATS.includes(format)) preset.format = format;
+    else if (LAYERED_FORMATS.includes(format)) {
+      // i preset dello Script per Photoshop possono indicare PSD/TIFF: la CLI scrive immagini piatte
+      preset.format = 'png';
+      preset.formatNote = `Il preset indica ${format.toUpperCase()}: la CLI salva immagini piatte in PNG.`;
+    } else throw new UsageError(`Preset non valido: formato "${data.format}" (ammessi ${[...FORMATS, ...LAYERED_FORMATS].join(', ')}).`);
   }
-  if (typeof data.quality === 'number') preset.quality = Math.min(100, Math.max(1, data.quality));
+  if (typeof data.quality === 'number') preset.quality = Math.round(Math.min(100, Math.max(1, data.quality)));
   if (typeof data.maxSize === 'number' && data.maxSize > 0) preset.resize = Math.round(data.maxSize);
   if (typeof data.suffix === 'string') preset.suffix = data.suffix;
   if (data.removeBackground === true) preset.removeBackground = true;

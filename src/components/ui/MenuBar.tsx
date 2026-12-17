@@ -38,8 +38,14 @@ export function MenuBar({ menus }: { menus: MenuDef[] }) {
     const close = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(null);
     };
+    // Esc chiude anche quando il focus non è nella barra (Safari non dà il focus ai pulsanti cliccati)
+    const esc = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setOpen(null);
     window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
+    window.addEventListener('keydown', esc);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', esc);
+    };
   }, [open]);
 
   useEffect(() => {

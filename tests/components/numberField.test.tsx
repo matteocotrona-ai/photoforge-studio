@@ -133,3 +133,16 @@ describe('NumberField come in Photoshop', () => {
     expect(commits).toEqual([100]);
   });
 });
+
+describe('NumberField, decimali digitati', () => {
+  it('un valore decimale digitato resta tale anche con passo 1 (es. rotazione 12,5°)', () => {
+    const commits: number[] = [];
+    const { getByRole, getByTestId } = render(<Harness initial={0} commits={commits} />);
+    const input = getByRole('spinbutton') as HTMLInputElement;
+    type(input, '12,5');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(getByTestId('value').textContent).toBe('12.5');
+    expect(input.value).toBe('12,5');
+    expect(commits).toEqual([12.5]);
+  });
+});
