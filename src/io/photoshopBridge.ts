@@ -1,10 +1,11 @@
 import type { EditorDocument, Layer, LayerFilters } from '../types/document';
 import type { BlendMode } from '../types/tools';
 import type { PsBridgeOptions } from '../types/workspace';
-import { compositeArtboard } from '../engine/compositing';
+import { compositeArtboard, getRenderCanvas } from '../engine/compositing';
 import { bakeRotation } from '../engine/layerRender';
-import { applyFilters, isDefaultFilters } from '../engine/filters';
+import { isDefaultFilters } from '../engine/filters';
 import { hexToRgb } from '../engine/canvasUtils';
+import { FOOTER, HEADER, HELPERS, jsStr } from './psScriptRuntime';
 
 /**
  * Photoshop Bridge: genera script ExtendScript (.jsx, ES3) eseguibili in Adobe Photoshop
@@ -30,84 +31,6 @@ const PS_BLEND: Record<BlendMode, string> = {
   luminosity: 'LUMINOSITY',
 };
 
-const jsStr = (s: string) => JSON.stringify(s);
-
-const HEADER = (title: string) => `#target photoshop
-// ${title}
-// Generato da PhotoForge Studio Pro il ${new Date().toLocaleString('it-IT')}
-// Esecuzione: Photoshop › File › Script › Sfoglia... e seleziona questo file.
-app.bringToFront();
-var __prevUnits = app.preferences.rulerUnits;
-app.preferences.rulerUnits = Units.PIXELS;
-app.displayDialogs = DialogModes.NO;
-`;
-
-const FOOTER = `
-app.preferences.rulerUnits = __prevUnits;
-`;
-
-const HELPERS = `
-function pf_hueSat(h, s, l) {
-  var desc = new ActionDescriptor();
-  desc.putBoolean(charIDToTypeID('Clrz'), false);
-  var list = new ActionList();
-  var adj = new ActionDescriptor();
-  adj.putInteger(charIDToTypeID('H   '), h);
-  adj.putInteger(charIDToTypeID('Strt'), s);
-  adj.putInteger(charIDToTypeID('Lght'), l);
-  list.putObject(charIDToTypeID('Hst2'), adj);
-  desc.putList(charIDToTypeID('Adjs'), list);
-  executeAction(charIDToTypeID('HStr'), desc, DialogModes.NO);
-}
-function pf_fitSize(doc, maxSize) {
-  if (!maxSize) return;
-  var w = doc.width.as('px'), h = doc.height.as('px');
-  var k = maxSize / Math.max(w, h);
-  if (k < 1) doc.resizeImage(UnitValue(Math.round(w * k), 'px'), UnitValue(Math.round(h * k), 'px'), null, ResampleMethod.BICUBIC);
-}
-function pf_save(doc, file, fmt, quality) {
-  if (fmt === 'jpg') {
-    if (doc.mode !== DocumentMode.RGB) doc.changeMode(ChangeMode.RGB);
-    var jo = new JPEGSaveOptions(); jo.quality = quality; jo.embedColorProfile = true;
-    doc.saveAs(file, jo, true, Extension.LOWERCASE);
-  } else if (fmt === 'png') {
-    var po = new PNGSaveOptions(); po.compression = 6;
-    doc.saveAs(file, po, true, Extension.LOWERCASE);
-  } else if (fmt === 'tif') {
-    var to = new TiffSaveOptions(); to.imageCompression = TIFFEncoding.TIFFLZW; to.layers = true;
-    doc.saveAs(file, to, true, Extension.LOWERCASE);
-  } else {
-    var ps = new PhotoshopSaveOptions(); ps.layers = true; ps.embedColorProfile = true;
-    doc.saveAs(file, ps, true, Extension.LOWERCASE);
-  }
-}
-function pf_decodeBase64(b64) {
-  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  var out = [], buffer = 0, bits = 0;
-  for (var i = 0; i < b64.length; i++) {
-    var c = chars.indexOf(b64.charAt(i));
-    if (c < 0) continue;
-    buffer = (buffer << 6) | c; bits += 6;
-    if (bits >= 8) { bits -= 8; out.push(String.fromCharCode((buffer >> bits) & 255)); }
-  }
-  return out.join('');
-}
-function pf_placeBase64Png(target, b64, name, left, top) {
-  var f = new File(Folder.temp + '/pf_' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6) + '.png');
-  f.encoding = 'BINARY'; f.open('w'); f.write(pf_decodeBase64(b64)); f.close();
-  var src = app.open(f);
-  src.activeLayer.duplicate(target, ElementPlacement.PLACEATBEGINNING);
-  src.close(SaveOptions.DONOTSAVECHANGES);
-  f.remove();
-  app.activeDocument = target;
-  var lyr = target.activeLayer;
-  lyr.name = name;
-  var b = lyr.bounds;
-  lyr.translate(UnitValue(left - b[0].as('px'), 'px'), UnitValue(top - b[1].as('px'), 'px'));
-  return lyr;
-}
-`;
-
 /** Regolazioni PhotoForge -> comandi Photoshop sul livello attivo. */
 export function adjustmentsToJsx(f: LayerFilters, target = 'app.activeDocument.activeLayer'): string {
   const lines: string[] = [];
@@ -131,10 +54,13 @@ function batchScript(o: PsBridgeOptions, f: LayerFilters | null): string {
   return `${HEADER('Batch: elaborazione cartella')}${HELPERS}
 var input = ${o.inputFolder ? `new Folder(${jsStr(o.inputFolder)})` : "Folder.selectDialog('Seleziona la cartella di input')"};
 var output = ${o.outputFolder ? `new Folder(${jsStr(o.outputFolder)})` : "Folder.selectDialog('Seleziona la cartella di output')"};
-if (input && output) {
+if (input && output && input.fsName === output.fsName) {
+  alert('La cartella di output deve essere diversa da quella di input: gli originali verrebbero sovrascritti.');
+} else if (input && output) {
   if (!output.exists) output.create();
   var files = input.getFiles(/\\.(jpe?g|png|tiff?|psd|webp|bmp|gif)$/i);
   var done = 0;
+  var failed = [];
   for (var i = 0; i < files.length; i++) {
     if (!(files[i] instanceof File)) continue;
     var doc = app.open(files[i]);
@@ -143,14 +69,14 @@ if (input && output) {
       pf_fitSize(doc, ${o.maxSize || 0});
       ${o.includeAdjustments && f ? adjustmentsToJsx(f).replace(/\n/g, '\n      ') : ''}
       var base = doc.name.replace(/\\.[^\\.]+$/, '');
-      pf_save(doc, new File(output + '/' + base + '.${o.format}'), '${o.format}', ${o.quality});
+      pf_save(doc, pf_uniqueFile(output, base, '${o.format}'), '${o.format}', ${o.quality});
       done++;
     } catch (e) {
-      $.writeln('Errore su ' + files[i].name + ': ' + e);
+      failed.push(files[i].name + ': ' + e);
     }
     doc.close(SaveOptions.DONOTSAVECHANGES);
   }
-  alert('PhotoForge batch completato: ' + done + ' file elaborati.');
+  alert('PhotoForge batch completato: ' + done + ' file elaborati.' + (failed.length ? '\\n' + failed.length + ' errori:\\n' + failed.slice(0, 10).join('\\n') : ''));
 }
 ${FOOTER}`;
 }
@@ -172,6 +98,7 @@ else {
       app.activeDocument = src;
       layers[k].duplicate(tmp, ElementPlacement.PLACEATBEGINNING);
       app.activeDocument = tmp;
+      tmp.activeLayer.visible = true;
       ${o.flatten ? 'tmp.trim(TrimType.TRANSPARENT);' : ''}
       pf_fitSize(tmp, ${o.maxSize || 0});
       var safe = layers[k].name.replace(/[^\\w\\-]+/g, '_');
@@ -184,43 +111,50 @@ else {
 ${FOOTER}`;
 }
 
+/** Livello PhotoForge -> comandi Photoshop. Il testo resta modificabile se non ha maschera attiva. */
 function layerToJsx(l: Layer, ox: number, oy: number, container: string): string {
-  if (l.type === 'text' && l.text) {
+  const common = (v: string) =>
+    `${v}.opacity = ${Math.round(l.opacity * 100)}; ${v}.blendMode = BlendMode.${PS_BLEND[l.blendMode]}; ${v}.visible = ${l.visible};${l.clipped ? ` ${v}.grouped = true;` : ''}`;
+  if (l.type === 'text' && l.text && !(l.mask && l.maskEnabled) && isDefaultFilters(l.filters)) {
     const [r, g, b] = hexToRgb(l.text.color);
+    const add = container === 'doc' ? 'doc.activeLayer = doc.layers[0]; var t = doc.artLayers.add();' : `var t = ${container}.artLayers.add(); t.move(${container}, ElementPlacement.PLACEATBEGINNING);`;
     return `(function(){
-  var t = ${container}.artLayers.add(); t.kind = LayerKind.TEXT; t.name = ${jsStr(l.name)};
+  ${add} t.kind = LayerKind.TEXT; t.name = ${jsStr(l.name)};
   var ti = t.textItem; ti.contents = ${jsStr(l.text.text.replace(/\n/g, '\r'))};
-  ti.size = UnitValue(${l.text.fontSize * 0.72}, 'pt');
+  ti.size = UnitValue(${l.text.fontSize}, 'pt');
   var c = new SolidColor(); c.rgb.red = ${r}; c.rgb.green = ${g}; c.rgb.blue = ${b}; ti.color = c;
   ti.justification = Justification.${l.text.align === 'center' ? 'CENTER' : l.text.align === 'right' ? 'RIGHT' : 'LEFT'};
   ti.position = [UnitValue(${Math.round(l.x - ox)}, 'px'), UnitValue(${Math.round(l.y - oy + l.text.fontSize)}, 'px')];
-  t.opacity = ${Math.round(l.opacity * 100)}; t.blendMode = BlendMode.${PS_BLEND[l.blendMode]}; t.visible = ${l.visible};
+  ${common('t')}
   ${l.rotation ? `t.rotate(${((l.rotation * 180) / Math.PI).toFixed(2)}, AnchorPosition.MIDDLECENTER);` : ''}
 })();`;
   }
-  const baked = bakeRotation({ ...l, canvas: isDefaultFilters(l.filters) ? l.canvas : applyFilters(l.canvas, l.filters) });
+  // pixel finali: filtri e maschera attiva applicati, poi rotazione
+  const baked = bakeRotation({ ...l, canvas: getRenderCanvas(l) });
   const b64 = baked.canvas.toDataURL('image/png').split(',')[1];
   return `(function(){
   var lyr = pf_placeBase64Png(doc, ${jsStr(b64)}, ${jsStr(l.name)}, ${Math.round(baked.x - ox)}, ${Math.round(baked.y - oy)});
   ${container !== 'doc' ? `lyr.move(${container}, ElementPlacement.PLACEATBEGINNING);` : ''}
-  lyr.opacity = ${Math.round(l.opacity * 100)}; lyr.blendMode = BlendMode.${PS_BLEND[l.blendMode]}; lyr.visible = ${l.visible};
+  ${common('lyr')}
 })();`;
 }
 
+/** Ricostruisce la prima tavola dal basso verso l'alto: ogni gruppo nasce quando compare il suo primo livello. */
 function rebuildScript(doc: EditorDocument): string {
   const ab = doc.artboards[0];
   const parts: string[] = [];
   const sets = new Map<string, string>();
-  doc.groups.forEach((g, i) => sets.set(g.id, `set${i}`));
-  for (const g of doc.groups) {
-    const v = sets.get(g.id) as string;
-    parts.push(
-      `var ${v} = doc.layerSets.add(); ${v}.name = ${jsStr(g.name)}; ${v}.opacity = ${Math.round(g.opacity * 100)}; ${v}.visible = ${g.visible};`,
-    );
-  }
   for (const l of doc.layers) {
     if (l.artboardId && l.artboardId !== ab.id) continue;
-    parts.push(layerToJsx(l, ab.x, ab.y, l.groupId ? (sets.get(l.groupId) ?? 'doc') : 'doc'));
+    const g = l.groupId ? doc.groups.find((gg) => gg.id === l.groupId) : undefined;
+    if (g && !sets.has(g.id)) {
+      const v = `set${sets.size}`;
+      sets.set(g.id, v);
+      parts.push(
+        `doc.activeLayer = doc.layers[0]; var ${v} = doc.layerSets.add(); ${v}.name = ${jsStr(g.name)}; ${v}.opacity = ${Math.round(g.opacity * 100)}; ${v}.visible = ${g.visible}; ${v}.blendMode = BlendMode.${PS_BLEND[g.blendMode]};`,
+      );
+    }
+    parts.push(layerToJsx(l, ab.x, ab.y, g ? (sets.get(g.id) as string) : 'doc'));
   }
   return `${HEADER(`Ricostruzione documento "${doc.name}"`)}${HELPERS}
 var doc = app.documents.add(UnitValue(${ab.width}, 'px'), UnitValue(${ab.height}, 'px'), 72, ${jsStr(doc.name)}, NewDocumentMode.RGB, DocumentFill.TRANSPARENT);
