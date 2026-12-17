@@ -104,6 +104,8 @@ export interface EditorState {
   spacePan: boolean;
   iccProfile: { description: string; colorSpace: string; deviceClass: string } | null;
   rightTab: string;
+  /** Incrementato a ogni richiesta di mostrare un pannello: riapre l'area pannelli anche se la scheda non cambia. */
+  panelRequest: number;
 
   setTool: (t: ToolId) => void;
   setSettings: (p: Partial<ToolSettings>) => void;
@@ -179,6 +181,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   spacePan: false,
   iccProfile: null,
   rightTab: 'layers',
+  panelRequest: 0,
 
   setTool: (t) => set({ tool: t }),
   setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),

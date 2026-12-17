@@ -228,15 +228,15 @@ export function applyFiltersToImageData(img: ImageData, f: LayerFilters): ImageD
 }
 
 export const FILTER_LABELS: { key: keyof LayerFilters; label: string; min: number; max: number; step?: number }[] = [
-  { key: 'brightness', label: 'Esposizione / Luminosità', min: -100, max: 100 },
+  { key: 'brightness', label: 'Luminosità', min: -100, max: 100 },
   { key: 'contrast', label: 'Contrasto', min: -100, max: 100 },
   { key: 'saturation', label: 'Saturazione', min: -100, max: 100 },
   { key: 'vibrance', label: 'Vividezza', min: -100, max: 100 },
-  { key: 'hue', label: 'Tonalità (Hue)', min: -180, max: 180 },
+  { key: 'hue', label: 'Tonalità', min: -180, max: 180 },
   { key: 'blur', label: 'Sfocatura gaussiana', min: 0, max: 40, step: 0.5 },
   { key: 'sharpen', label: 'Nitidezza', min: 0, max: 100 },
   { key: 'sepia', label: 'Seppia', min: 0, max: 100 },
   { key: 'grayscale', label: 'Scala di grigi', min: 0, max: 100 },
-  { key: 'threshold', label: 'Soglia (0 = off)', min: 0, max: 255 },
+  { key: 'threshold', label: 'Soglia (0 = disattivata)', min: 0, max: 255 },
   { key: 'vignette', label: 'Vignettatura', min: 0, max: 100 },
 ];

@@ -11,11 +11,12 @@ import * as edit from '../state/editActions';
 import { transformCanvas, trimTransparent } from '../state/imageActions';
 import * as layers from '../state/layerActions';
 import * as merge from '../state/mergeActions';
-import { addMask, deleteMask, invertMask } from '../state/maskActions';
+import { addMask, deleteMask, invertMask, toggleClipping } from '../state/maskActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
 import { flipOrRotateLayer, startTransform } from '../tools/moveAndTransform';
 import { selectTool } from '../tools/toolRegistry';
 import type { MenuDef, MenuItem } from './ui/MenuBar';
+import { openPanel } from '../state/panels';
 
 /** Definizione dei menu dell'header (ricalcolati all'apertura per riflettere lo stato). */
 
@@ -80,7 +81,7 @@ export function buildMenus(): MenuDef[] {
       items: () => [
         { label: 'Nuovo…', shortcut: 'Ctrl+N', action: () => s().setModal('new') },
         { label: 'Apri…', shortcut: 'Ctrl+O', action: () => run(() => pickFiles('image/*,.psd,.json', true).then((f) => openFiles(f, 'open'))) },
-        { label: 'Apri cartella locale…', action: () => useEditorStore.setState({ rightTab: 'folder' }) },
+        { label: 'Apri cartella locale…', action: () => openPanel('folder') },
         SEP,
         { label: 'Inserisci immagine (livello / cornice)…', action: () => run(() => pickFiles('image/*', true).then((f) => openFiles(f, 'layer'))) },
         { label: 'Inserisci PSD come Smart Object…', action: () => run(() => pickFiles('.psd').then((f) => openFiles(f, 'layer'))) },
@@ -152,7 +153,7 @@ export function buildMenus(): MenuDef[] {
           { label: 'Elimina livello', action: () => l && layers.deleteLayer(l.id), disabled: !l },
           SEP,
           { label: 'Raggruppa livelli', shortcut: 'Ctrl+G', action: () => layers.createGroup() },
-          { label: 'Separa livelli', action: () => g && layers.ungroup(g), disabled: !g },
+          { label: 'Separa livelli', shortcut: 'Ctrl+Shift+G', action: () => g && layers.ungroup(g), disabled: !g },
           { label: 'Unisci sotto', shortcut: 'Ctrl+E', action: () => l && merge.mergeDown(l.id), disabled: !l },
           { label: 'Unico livello', action: merge.flattenImage },
           SEP,
@@ -165,16 +166,7 @@ export function buildMenus(): MenuDef[] {
           { label: 'Inverti maschera', action: () => l && invertMask(l.id), disabled: !l?.mask },
           { label: 'Applica maschera', action: () => l && deleteMask(l.id, true), disabled: !l?.mask },
           { label: 'Elimina maschera', action: () => l && deleteMask(l.id, false), disabled: !l?.mask },
-          {
-            label: 'Crea maschera di ritaglio',
-            checked: !!l?.clipped,
-            disabled: !l,
-            action: () => {
-              if (!l) return;
-              s().updateLayer(l.id, { clipped: !l.clipped, version: l.version });
-              s().commit(l.clipped ? 'Rilascia maschera di ritaglio' : 'Maschera di ritaglio');
-            },
-          },
+          { label: 'Crea maschera di ritaglio', shortcut: 'Ctrl+Alt+G', checked: !!l?.clipped, disabled: !l, action: () => l && toggleClipping(l.id) },
         ];
       },
     },
@@ -220,7 +212,7 @@ export function buildMenus(): MenuDef[] {
         { label: 'Vignettatura', action: () => quickFilter({ vignette: 50 }) },
         { label: 'Reimposta regolazioni del livello', action: () => quickFilter(null) },
         SEP,
-        { label: 'Pannello Regolazioni…', action: () => useEditorStore.setState({ rightTab: 'adjust' }) },
+        { label: 'Pannello Regolazioni…', action: () => openPanel('adjust') },
       ],
     },
     {
@@ -244,7 +236,7 @@ export function buildMenus(): MenuDef[] {
       label: 'Automatizza',
       items: () => [
         { label: 'Script per Photoshop (.jsx)…', action: () => s().setModal('photoshop') },
-        { label: 'Batch su cartella locale…', action: () => useEditorStore.setState({ rightTab: 'folder' }) },
+        { label: 'Batch su cartella locale…', action: () => openPanel('folder') },
         {
           label: 'Batch da terminale (CLI)…',
           action: () =>

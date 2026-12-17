@@ -81,3 +81,18 @@ export function invertMask(id: string): void {
   requestRender(id);
   s.commit('Inverti maschera');
 }
+
+/** Crea o rilascia la maschera di ritaglio sul livello sottostante (Ctrl+Alt+G). */
+export function toggleClipping(id: string): void {
+  const s = getState();
+  const i = s.doc.layers.findIndex((l) => l.id === id);
+  const l = s.doc.layers[i];
+  if (!l) return;
+  if (!l.clipped && i === 0) {
+    s.toast('info', 'Non c’è un livello sotto a cui ritagliare questo livello.');
+    return;
+  }
+  s.updateLayer(id, { clipped: !l.clipped, version: l.version });
+  requestRender(id);
+  s.commit(l.clipped ? 'Rilascia maschera di ritaglio' : 'Crea maschera di ritaglio');
+}

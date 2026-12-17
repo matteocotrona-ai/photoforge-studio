@@ -36,7 +36,7 @@ function Thumb({ canvas, version, mask }: { canvas: HTMLCanvasElement; version: 
 
 const TYPE_ICON = { text: Type, shape: Shapes, smart: Box, frame: Frame } as const;
 
-export const LayerRow = memo(function LayerRow({ layer, active, indent }: { layer: Layer; active: boolean; indent: boolean }) {
+export const LayerRow = memo(function LayerRow({ layer, active, depth }: { layer: Layer; active: boolean; depth: number }) {
   const [renaming, setRenaming] = useState(false);
   const [dropPos, setDropPos] = useState<'above' | 'below' | null>(null);
   const s = getState();
@@ -71,11 +71,13 @@ export const LayerRow = memo(function LayerRow({ layer, active, indent }: { laye
           startTextEditing(layer.id, false);
         } else if (layer.type === 'smart') editSmartContents(layer.id);
       }}
-      className={`relative flex items-center gap-1.5 h-[36px] pr-2 border-b border-[#2f2f2f] cursor-default ${active ? 'bg-[#3e4a57]' : 'hover:bg-[#2f2f2f]'} ${indent ? 'pl-5' : 'pl-1'}`}
+      aria-selected={active}
+      className={`relative flex items-center gap-1.5 h-[38px] pr-2 border-b border-[#1f1f1f] cursor-default ${active ? 'bg-[#4b4b4b]' : 'hover:bg-[#2f2f2f]'}`}
     >
       {dropPos && <span className={`absolute left-0 right-0 h-[2px] bg-accent ${dropPos === 'above' ? 'top-0' : 'bottom-0'}`} />}
       <button
-        className="w-6 h-full flex items-center justify-center text-muted hover:text-fg shrink-0"
+        className="w-7 h-full flex items-center justify-center text-muted hover:text-fg shrink-0 border-r border-[#1f1f1f]"
+        aria-label={layer.visible ? 'Nascondi livello' : 'Mostra livello'}
         title={layer.visible ? 'Nascondi livello' : 'Mostra livello'}
         onClick={(e) => {
           e.stopPropagation();
@@ -85,6 +87,7 @@ export const LayerRow = memo(function LayerRow({ layer, active, indent }: { laye
       >
         {layer.visible ? <Eye size={14} /> : <EyeOff size={14} className="opacity-50" />}
       </button>
+      {depth > 0 && <span className="shrink-0" style={{ width: depth * 14 }} />}
       {layer.clipped && <CornerLeftDown size={12} className="text-muted shrink-0" />}
       <span
         className={`relative shrink-0 ${!layer.editingMask && layer.mask ? 'outline outline-1 outline-white/70' : ''}`}
@@ -144,7 +147,7 @@ export const LayerRow = memo(function LayerRow({ layer, active, indent }: { laye
   );
 });
 
-export function GroupRow({ group, active }: { group: LayerGroup; active: boolean }) {
+export function GroupRow({ group, active, depth }: { group: LayerGroup; active: boolean; depth: number }) {
   const [renaming, setRenaming] = useState(false);
   const [over, setOver] = useState(false);
   const setActiveGroup = useEditorStore((s) => s.setActiveGroup);
@@ -162,10 +165,11 @@ export function GroupRow({ group, active }: { group: LayerGroup; active: boolean
         if (id) moveLayerIntoGroup(id, group.id);
       }}
       onClick={() => setActiveGroup(group.id)}
-      className={`flex items-center gap-1 h-[30px] pl-1 pr-2 border-b border-[#2f2f2f] ${active ? 'bg-[#3e4a57]' : 'hover:bg-[#2f2f2f]'} ${over ? 'ring-1 ring-accent ring-inset' : ''}`}
+      aria-selected={active}
+      className={`flex items-center gap-1 h-[30px] pr-2 border-b border-[#1f1f1f] ${active ? 'bg-[#4b4b4b]' : 'hover:bg-[#2f2f2f]'} ${over ? 'ring-1 ring-accent ring-inset' : ''}`}
     >
       <button
-        className="w-6 h-full flex items-center justify-center text-muted hover:text-fg"
+        className="w-7 h-full flex items-center justify-center text-muted hover:text-fg shrink-0 border-r border-[#1f1f1f]"
         title={group.visible ? 'Nascondi gruppo' : 'Mostra gruppo'}
         aria-label={group.visible ? 'Nascondi gruppo' : 'Mostra gruppo'}
         onClick={(e) => {
@@ -175,6 +179,7 @@ export function GroupRow({ group, active }: { group: LayerGroup; active: boolean
       >
         {group.visible ? <Eye size={14} /> : <EyeOff size={14} className="opacity-50" />}
       </button>
+      {depth > 0 && <span className="shrink-0" style={{ width: depth * 14 }} />}
       <button
         className="text-muted hover:text-fg"
         title={group.collapsed ? 'Espandi gruppo' : 'Comprimi gruppo'}

@@ -11,7 +11,8 @@ import {
   doInvertSelection,
   doSelectAll,
 } from '../state/editActions';
-import { addRasterLayer, createGroup, duplicateLayer } from '../state/layerActions';
+import { addRasterLayer, createGroup, duplicateLayer, ungroup } from '../state/layerActions';
+import { toggleClipping } from '../state/maskActions';
 import { mergeDown } from '../state/mergeActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
 import { nudge, startTransform } from '../tools/moveAndTransform';
@@ -69,6 +70,8 @@ export function useKeyboardShortcuts(): void {
         if (key === 'j') return run(() => s.activeLayerId && duplicateLayer(s.activeLayerId));
         if (key === 'e' && !e.shiftKey) return run(() => s.activeLayerId && mergeDown(s.activeLayerId));
         if (key === 'e' && e.shiftKey) return run(() => s.setModal('export'));
+        if (key === 'g' && e.altKey) return run(() => s.activeLayerId && toggleClipping(s.activeLayerId));
+        if (key === 'g' && e.shiftKey) return run(() => s.activeLayer()?.groupId && ungroup(s.activeLayer()!.groupId!));
         if (key === 'g') return run(() => createGroup());
         if (key === 'r') return run(() => useEditorStore.setState({ showRulers: !s.showRulers }));
         if (key === "'" || key === '\\') return run(() => useEditorStore.setState({ showGrid: !s.showGrid }));

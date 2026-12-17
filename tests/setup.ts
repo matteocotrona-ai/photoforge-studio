@@ -29,3 +29,8 @@ if (typeof window !== 'undefined' && typeof g.createImageBitmap === 'undefined')
     return Object.assign(c, { close: () => undefined });
   };
 }
+
+/** jsdom non implementa lo scorrimento: nei test basta che la chiamata esista. */
+if (typeof window !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => undefined;
+}

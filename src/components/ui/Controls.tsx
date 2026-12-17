@@ -282,6 +282,8 @@ export function IconButton({
   return (
     <button
       title={title}
+      aria-label={title}
+      aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
       className={`w-6 h-6 inline-flex items-center justify-center rounded-[3px] disabled:opacity-30 ${active ? 'bg-[#454545] text-white' : 'text-muted hover:text-fg hover:bg-hover'} ${className}`}

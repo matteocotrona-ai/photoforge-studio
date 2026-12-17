@@ -198,7 +198,7 @@ export function pathToSelection(id: string): void {
   }
   const m = polygonMask(s.doc, flattenPath({ ...path, closed: true }));
   s.setSelection(buildSelection(m.canvas, m.x, m.y));
-  s.commit('Tracciato → Selezione');
+  s.commit('Carica tracciato come selezione');
 }
 
 export function fillPath(id: string): void {

@@ -130,3 +130,27 @@ export async function runBatch(job: BatchJob, ctx: BatchContext): Promise<BatchJ
   ctx.onUpdate(j);
   return j;
 }
+
+/**
+ * Preset JSON dell'elaborazione batch, nello stesso formato di generatePreset: lo legge anche
+ * `npm run batch -- --preset preset.json` (scripts/batch-process.mjs).
+ */
+export function batchPresetJson(job: Pick<BatchJob, 'action' | 'format' | 'quality' | 'maxSize' | 'suffix'>, filters: LayerFilters | null): string {
+  return JSON.stringify(
+    {
+      generator: 'PhotoForge Studio Pro',
+      createdAt: new Date().toISOString(),
+      action: job.action,
+      format: job.format,
+      quality: Math.round(job.quality * 100),
+      maxSize: job.maxSize,
+      suffix: job.suffix,
+      removeBackground: job.action === 'remove-bg',
+      grayscale: job.action === 'grayscale',
+      cmykProof: job.action === 'cmyk-proof',
+      adjustments: job.action === 'apply-adjustments' ? (filters ?? DEFAULT_FILTERS) : null,
+    },
+    null,
+    2,
+  );
+}
