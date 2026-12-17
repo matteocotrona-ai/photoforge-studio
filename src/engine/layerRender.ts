@@ -165,8 +165,9 @@ export function bakeRotation(layer: Layer, source: HTMLCanvasElement = layer.can
   const h = layer.canvas.height;
   const cos = Math.abs(Math.cos(layer.rotation));
   const sin = Math.abs(Math.sin(layer.rotation));
-  const bw = Math.ceil(w * cos + h * sin);
-  const bh = Math.ceil(w * sin + h * cos);
+  // tolleranza sull'errore in virgola mobile (es. sin π ≈ 1e-16) per non allargare di 1 px
+  const bw = Math.ceil(w * cos + h * sin - 1e-6);
+  const bh = Math.ceil(w * sin + h * cos - 1e-6);
   const c = createCanvas(bw, bh);
   const ctx = ctx2d(c);
   ctx.translate(bw / 2, bh / 2);

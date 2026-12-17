@@ -3,6 +3,7 @@ import { requestRender } from '../engine/canvasEngine';
 import { cloneCanvas, contentBounds, createCanvas, ctx2d } from '../engine/canvasUtils';
 import { flattenPath, pathToPath2D } from '../engine/geometry';
 import { getTip } from '../engine/brushEngine';
+import { bakeRotation } from '../engine/layerRender';
 import {
   buildSelection,
   clipToSelection,
@@ -67,12 +68,11 @@ export function selectionFromLayer(id: string): void {
 
 function selectedPixels(): { canvas: HTMLCanvasElement; x: number; y: number } | null {
   const s = getState();
-  const l = s.activeLayer();
-  if (!l) return null;
-  if (l.type !== 'raster' && !s.selection) {
-    const c = cloneCanvas(l.canvas);
-    return { canvas: c, x: l.x, y: l.y };
-  }
+  const active = s.activeLayer();
+  if (!active) return null;
+  // i pixel si copiano come appaiono: un livello ruotato viene prima "cotto"
+  const baked = bakeRotation(active);
+  const l = { ...active, canvas: baked.canvas, x: baked.x, y: baked.y, rotation: 0 };
   const piece = cloneCanvas(l.canvas);
   if (s.selection) clipToSelection(piece, s.selection, l);
   const b = contentBounds(piece);
