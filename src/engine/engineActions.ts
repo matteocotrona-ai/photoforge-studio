@@ -1,3 +1,4 @@
+import type { Layer } from '../types/document';
 import { setMaskFromAlpha } from '../state/maskActions';
 import { guardPaintable, rasterizeLayer } from '../state/layerActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
@@ -11,6 +12,14 @@ import { selectionMaskArray } from './selection';
 /** Azioni dei motori avanzati invocate da menu e pannelli. */
 
 let running = false;
+
+/** Il livello esiste ancora con lo stesso buffer? (annulla/elimina durante l'attesa lo sostituiscono) */
+function unchangedLayer(id: string, canvas: HTMLCanvasElement): Layer | null {
+  const current = getState().doc.layers.find((l) => l.id === id);
+  if (current && current.canvas === canvas) return current;
+  getState().toast('warning', 'Il livello è stato modificato durante l’elaborazione: risultato scartato. Riprova.');
+  return null;
+}
 
 /** Rimozione sfondo sul livello attivo: produce una maschera di livello pulita (non distruttiva). */
 export async function runBackgroundRemoval(): Promise<void> {
@@ -40,9 +49,10 @@ export async function runBackgroundRemoval(): Promise<void> {
     if (res.fallbackReason) {
       getState().toast('warning', `Modello AI non disponibile (${res.fallbackReason}): usato il motore locale di segmentazione.`);
     }
+    const current = unchangedLayer(layer.id, layer.canvas);
+    if (!current) return;
     const alpha = maskToCanvas(res.mask, layer.canvas.width, layer.canvas.height);
-    const current = getState().doc.layers.find((l) => l.id === layer.id);
-    if (current?.mask && current.maskEnabled) {
+    if (current.mask && current.maskEnabled) {
       const ctx = ctx2d(alpha);
       ctx.globalCompositeOperation = 'destination-in';
       ctx.drawImage(current.mask, 0, 0);
@@ -115,6 +125,7 @@ export async function runContentAwareFill(): Promise<void> {
     const res = await contentAwareFill(img, hole, {
       onProgress: (p) => getState().setBusy(`Riempimento in base al contenuto… ${Math.round(p * 100)}%`),
     });
+    if (!unchangedLayer(layer.id, layer.canvas)) return;
     const out = ctx.createImageData(w, h);
     for (let i = 0; i < w * h; i++) {
       const k = fromMask ? (hole[i] ? 1 : 0) : Math.min(1, (weights[i] / 255) * 1.0 + (hole[i] && weights[i] < 255 ? 0.35 : 0));
