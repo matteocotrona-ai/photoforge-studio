@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/* Tema Photoshop CC Dark */
+@theme {
+  --color-ws: #181818;
+  --color-panel: #262626;
+  --color-bar: #2b2b2b;
+  --color-input: #1f1f1f;
+  --color-line: #3a3a3a;
+  --color-fg: #e5e5e5;
+  --color-muted: #9e9e9e;
+  --color-accent: #0d99ff;
+  --color-danger: #e5484d;
+  --color-hover: #333333;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --animate-toast-in: toast-in 160ms ease-out;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* marching ants per le anteprime CSS (miniature selezione, slice) */
+@keyframes marching-ants {
+  to { background-position: 8px 0, -8px 100%, 0 -8px, 100% 8px; }
+}
+.marching-ants {
+  background-image:
+    linear-gradient(90deg, #000 50%, #fff 50%), linear-gradient(90deg, #000 50%, #fff 50%),
+    linear-gradient(0deg, #000 50%, #fff 50%), linear-gradient(0deg, #000 50%, #fff 50%);
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  background-size: 8px 1px, 8px 1px, 1px 8px, 1px 8px;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  animation: marching-ants 0.5s linear infinite;
+}
+
+html, body, #root {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-ws);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar personalizzate */
+* { scrollbar-width: thin; scrollbar-color: #4a4a4a transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: #4a4a4a; border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: #5a5a5a; background-clip: padding-box; }
+
+/* Controlli */
+input, select, textarea, button { font: inherit; color: inherit; }
+input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; height: 14px; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: #4a4a4a; border-radius: 2px; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -4px; border-radius: 50%; background: #e5e5e5; border: 1px solid #1f1f1f; }
+input[type="range"]::-moz-range-track { height: 3px; background: #4a4a4a; border-radius: 2px; }
+input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #e5e5e5; border: 1px solid #1f1f1f; }
+input[type="color"] { -webkit-appearance: none; border: none; padding: 0; background: none; cursor: pointer; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"]::-webkit-color-swatch { border: 1px solid #3a3a3a; border-radius: 2px; }
+select { background: var(--color-input); border: 1px solid var(--color-line); border-radius: 3px; padding: 2px 4px; outline: none; }
+select:focus, input:focus, textarea:focus { border-color: var(--color-accent) !important; outline: none; }
+
+/* Scacchiera trasparenza per miniature */
+.checker {
+  background-color: #fff;
+  background-image: linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+
+/* Cursori */
+.cursor-none-canvas { cursor: none; }
+.cursor-crosshair { cursor: crosshair; }
+.cursor-grab { cursor: grab; }
+.cursor-grabbing { cursor: grabbing; }
+.cursor-zoom-in { cursor: zoom-in; }
+.cursor-text { cursor: text; }
+.cursor-move { cursor: move; }
+.cursor-copy { cursor: copy; }
