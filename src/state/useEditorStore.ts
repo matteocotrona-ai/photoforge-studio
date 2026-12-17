@@ -248,7 +248,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const s = get();
     if (s.transform || s.textEditing) return;
     if (s.historyIndex <= 0) {
-      s.toast('info', 'Nessuna operazione da annullare');
+      s.toast('info', 'Nessuna operazione da annullare.');
       return;
     }
     get().jumpHistory(s.historyIndex - 1);
@@ -256,7 +256,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   redo: () => {
     const s = get();
     if (s.historyIndex >= s.history.length - 1) {
-      s.toast('info', 'Nessuna operazione da ripetere');
+      s.toast('info', 'Nessuna operazione da ripetere.');
       return;
     }
     get().jumpHistory(s.historyIndex + 1);

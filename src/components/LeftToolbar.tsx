@@ -163,10 +163,10 @@ function ColorSwatches() {
       <label className="absolute left-0 top-0 w-5 h-5 border border-[#e5e5e5] shadow cursor-pointer z-10" style={{ background: fg }} title="Colore di primo piano">
         <input type="color" className="opacity-0 w-0 h-0 absolute" value={fg} onChange={(e) => setFg(e.target.value)} />
       </label>
-      <button className="absolute right-0 top-0 text-muted hover:text-fg" title="Inverti colori (X)" onClick={swap}>
+      <button className="absolute right-0 top-0 text-muted hover:text-fg" title="Scambia colori di primo piano e sfondo (X)" onClick={swap}>
         <ArrowLeftRight size={10} />
       </button>
-      <button className="absolute left-0 bottom-0 w-3 h-3" title="Colori predefiniti (D)" onClick={reset}>
+      <button className="absolute left-0 bottom-0 w-3 h-3" title="Colori di primo piano e sfondo predefiniti (D)" onClick={reset}>
         <span className="absolute left-0 top-0 w-2 h-2 bg-black border border-[#e5e5e5]" />
         <span className="absolute left-1 top-1 w-2 h-2 bg-white border border-[#555]" />
       </button>

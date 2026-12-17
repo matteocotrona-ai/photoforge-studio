@@ -89,7 +89,7 @@ export function flattenImage(): void {
   });
   s.patchDoc({ layers, groups: [] });
   s.setActiveLayer(layers[layers.length - 1]?.id ?? null);
-  s.commit('Unisci immagine');
+  s.commit('Unico livello');
 }
 
 export function rasterizeLayer(id: string): void {

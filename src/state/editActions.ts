@@ -170,7 +170,7 @@ export function doStrokeSelection(width: number): void {
   const s = getState();
   const l = guardPaintable();
   if (!l || !s.selection) {
-    if (!s.selection) s.toast('info', 'Crea una selezione da traccia.');
+    if (!s.selection) s.toast('info', 'Nessuna selezione da tracciare: crea prima una selezione.');
     return;
   }
   const ink = inkFor(l, s.fg);

@@ -44,7 +44,7 @@ export function imageToCanvas(img: CanvasImageSource & { width: number; height: 
 
 export function canvasToBlob(c: HTMLCanvasElement, type = 'image/png', quality = 0.92): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    c.toBlob((b) => (b ? resolve(b) : reject(new Error('Esportazione canvas fallita'))), type, quality);
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error('il browser non è riuscito a generare il file: l’immagine potrebbe essere troppo grande'))), type, quality);
   });
 }
 

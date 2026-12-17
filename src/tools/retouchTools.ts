@@ -22,7 +22,7 @@ let selLocal: HTMLCanvasElement | null = null;
 function setSource(p: ToolPointer): void {
   overlay.cloneSource = { x: p.x, y: p.y };
   overlay.cloneOffset = null;
-  getState().toast('info', `Sorgente impostata a ${Math.round(p.x)}, ${Math.round(p.y)}`);
+  getState().toast('info', `Punto sorgente impostato a ${Math.round(p.x)}, ${Math.round(p.y)}.`);
   requestViewRender();
 }
 
@@ -81,7 +81,7 @@ function cloneTool(heal: boolean): ToolHandler {
           const hole = new Uint8Array(mask.length);
           for (let i = 0; i < mask.length; i++) hole[i] = mask[i] > 20 ? 1 : 0;
           const version = s.doc.layers.find((q) => q.id === l.id)?.version;
-          s.setBusy('Correzione al volo…');
+          s.setBusy('Pennello correttivo al volo…');
           void contentAwareFill(img, hole, { patchSize: 5 })
             .then((res) => {
               if (!unchangedLayer(l.id, l.canvas, version)) return;
@@ -94,7 +94,7 @@ function cloneTool(heal: boolean): ToolHandler {
               ctx.putImageData(img, 0, 0);
               finishEdit(l, 'Pennello correttivo al volo');
             })
-            .catch((e: unknown) => getState().toast('error', `Correzione al volo fallita: ${e instanceof Error ? e.message : String(e)}`))
+            .catch((e: unknown) => getState().toast('error', `Pennello correttivo al volo non riuscito: ${e instanceof Error ? e.message : String(e)}. Riprova con un pennello più piccolo.`))
             .finally(() => getState().setBusy(null));
         }
       } else finishEdit(layer, 'Timbro clone');

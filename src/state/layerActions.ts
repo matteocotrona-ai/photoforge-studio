@@ -42,7 +42,7 @@ export function guardPaintable(): Layer | null {
     return null;
   }
   if (layer.locked) {
-    s.toast('warning', `Il livello "${layer.name}" è bloccato.`, {
+    s.toast('warning', `Il livello "${layer.name}" è bloccato: sbloccalo per modificarlo.`, {
       label: 'Sblocca',
       run: () => getState().updateLayer(layer.id, { locked: false }),
     });
@@ -92,11 +92,11 @@ export function guardEditable(layer: Layer | null): Layer | null {
   const s = getState();
   if (!layer) return null;
   if (layer.locked) {
-    s.toast('warning', `Il livello "${layer.name}" è bloccato.`, { label: 'Sblocca', run: () => getState().updateLayer(layer.id, { locked: false }) });
+    s.toast('warning', `Il livello "${layer.name}" è bloccato: sbloccalo per modificarlo.`, { label: 'Sblocca', run: () => getState().updateLayer(layer.id, { locked: false }) });
     return null;
   }
   if (!layer.visible) {
-    s.toast('warning', `Il livello "${layer.name}" è nascosto.`, { label: 'Mostra', run: () => getState().updateLayer(layer.id, { visible: true }) });
+    s.toast('warning', `Il livello "${layer.name}" è nascosto: mostralo per modificarlo.`, { label: 'Mostra', run: () => getState().updateLayer(layer.id, { visible: true }) });
     return null;
   }
   return layer;
@@ -269,7 +269,7 @@ export function createGroup(name?: string): void {
   };
   const layers = s.doc.layers.map((l) => (layer && l.id === layer.id ? { ...l, groupId: group.id } : l));
   s.patchDoc({ groups: [...s.doc.groups, group], layers: normalizeGroups(layers) });
-  getState().commit('Nuovo gruppo');
+  getState().commit(layer ? 'Raggruppa livelli' : 'Nuovo gruppo');
   getState().setActiveGroup(group.id);
 }
 
@@ -285,7 +285,7 @@ export function ungroup(id: string): void {
     groups: s.doc.groups.filter((g) => g.id !== id),
     layers: s.doc.layers.map((l) => (l.groupId === id ? { ...l, groupId: null } : l)),
   });
-  s.commit('Separa gruppo');
+  s.commit('Separa livelli');
 }
 
 export function deleteGroup(id: string): void {

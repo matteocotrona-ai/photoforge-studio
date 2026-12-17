@@ -226,7 +226,7 @@ export function flipOrRotateLayer(op: 'flip-h' | 'flip-v' | 'rot-90' | 'rot-180'
     return out;
   };
   if (l.type !== 'raster') {
-    s.toast('warning', 'Rifletti richiede un livello raster.', { label: 'Rasterizza', run: () => rasterizeLayer(l.id) });
+    s.toast('warning', 'Rifletti funziona solo sui livelli raster: rasterizza il livello e riprova.', { label: 'Rasterizza', run: () => rasterizeLayer(l.id) });
     return;
   }
   const canvas = flipOne(l.canvas);

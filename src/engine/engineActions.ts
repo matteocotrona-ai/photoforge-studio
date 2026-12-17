@@ -29,7 +29,7 @@ export function unchangedLayer(id: string, canvas: HTMLCanvasElement, version?: 
 export async function runBackgroundRemoval(): Promise<void> {
   const s = getState();
   if (running) {
-    s.toast('info', 'Un motore è già in esecuzione, attendi il completamento.');
+    s.toast('info', 'Un’elaborazione è già in corso: attendi che termini e riprova.');
     return;
   }
   const layer = s.activeLayer();
@@ -64,7 +64,7 @@ export async function runBackgroundRemoval(): Promise<void> {
     setMaskFromAlpha(layer.id, alpha, 'Rimuovi sfondo');
     getState().toast('success', `Sfondo rimosso (${res.engine === 'ai' ? 'modello AI' : 'segmentazione locale'}). Maschera di livello creata.`);
   } catch (e) {
-    getState().toast('error', `Rimozione sfondo fallita: ${e instanceof Error ? e.message : String(e)}`);
+    getState().toast('error', `Rimozione sfondo non riuscita: ${e instanceof Error ? e.message : String(e)}. Riprova, oppure disattiva il modello AI dal menu Filtro.`);
   } finally {
     running = false;
     getState().setBusy(null);
@@ -75,7 +75,7 @@ export async function runBackgroundRemoval(): Promise<void> {
 export async function runContentAwareFill(): Promise<void> {
   const s = getState();
   if (running) {
-    s.toast('info', 'Un motore è già in esecuzione, attendi il completamento.');
+    s.toast('info', 'Un’elaborazione è già in corso: attendi che termini e riprova.');
     return;
   }
   const layer = guardPixels();
@@ -142,9 +142,9 @@ export async function runContentAwareFill(): Promise<void> {
     getState().touchLayer(layer.id);
     requestRender(layer.id);
     getState().commit('Riempimento in base al contenuto');
-    getState().toast('success', 'Area ricostruita con Content-Aware Fill.');
+    getState().toast('success', 'Area ricostruita con Riempimento in base al contenuto.');
   } catch (e) {
-    getState().toast('error', `Content-Aware Fill fallito: ${e instanceof Error ? e.message : String(e)}`);
+    getState().toast('error', `Riempimento in base al contenuto non riuscito: ${e instanceof Error ? e.message : String(e)}. Riprova con una selezione più piccola.`);
   } finally {
     running = false;
     getState().setBusy(null);
