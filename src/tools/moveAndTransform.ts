@@ -85,13 +85,17 @@ const move: ToolHandler = {
   },
   up: () => {
     const s = getState();
-    if (floating && overlay.patchDelta && s.selection) {
+    const moved = (l: { id: string; x: number; y: number }) => {
+      const cur = s.doc.layers.find((q) => q.id === l.id);
+      return !!cur && (cur.x !== l.x || cur.y !== l.y);
+    };
+    if (floating && overlay.patchDelta && s.selection && (overlay.patchDelta.x || overlay.patchDelta.y)) {
       const d = overlay.patchDelta;
       s.setSelection(translateSelection(s.selection, d.x, d.y));
       s.touchLayer(floating.layer.id);
       requestRender(floating.layer.id);
       s.commit('Sposta selezione');
-    } else if (moveStart && origins.length) {
+    } else if (moveStart && origins.some(moved)) {
       s.commit('Sposta');
     }
     floating = null;
@@ -157,8 +161,10 @@ const artboard: ToolHandler = {
   up: (p) => {
     const s = getState();
     if (abDrag) {
+      const d = abDrag;
       abDrag = null;
-      s.commit('Sposta tavola da disegno');
+      const ab = s.doc.artboards.find((a) => a.id === d.id);
+      if (ab && (ab.x !== d.ox || ab.y !== d.oy)) s.commit('Sposta tavola da disegno');
       return;
     }
     if (!abNew) return;

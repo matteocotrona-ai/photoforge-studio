@@ -126,7 +126,11 @@ const pen: ToolHandler = {
 };
 
 // ---------------- Testo ----------------
+/** contenuto del testo all'apertura dell'editing: si registra nello storico solo se cambia */
+let textAtStart = '';
+
 export function startTextEditing(layerId: string, isNew: boolean): void {
+  textAtStart = JSON.stringify(getState().doc.layers.find((l) => l.id === layerId)?.text ?? null);
   useEditorStore.setState({ textEditing: { layerId, isNew }, activeLayerId: layerId });
 }
 
@@ -169,7 +173,7 @@ export function commitTextEditing(): void {
     if (!te.isNew) s.commit('Elimina testo');
     return;
   }
-  s.commit(te.isNew ? 'Nuovo livello di testo' : 'Modifica testo');
+  if (te.isNew || JSON.stringify(layer.text) !== textAtStart) s.commit(te.isNew ? 'Nuovo livello di testo' : 'Modifica testo');
 }
 
 // ---------------- Forme e cornici ----------------
@@ -251,8 +255,10 @@ const frame: ToolHandler = {
   },
   up: (p) => {
     if (framePan) {
+      const fp = framePan;
       framePan = null;
-      getState().commit('Sposta contenuto cornice');
+      const f = getState().doc.layers.find((l) => l.id === fp.id)?.frame;
+      if (f && (f.contentOffsetX !== fp.ox || f.contentOffsetY !== fp.oy)) getState().commit('Sposta contenuto cornice');
       return;
     }
     if (!dragStart) return;
