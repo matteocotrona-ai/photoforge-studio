@@ -1,9 +1,12 @@
 import type { Layer } from '../types/document';
-import { getComposite, requestRender } from '../engine/canvasEngine';
+import { requestRender } from '../engine/canvasEngine';
+import { compositeArtboard } from '../engine/compositing';
+import { resampleMask } from '../engine/maskUtils';
 import { contentBounds, createCanvas, ctx2d } from '../engine/canvasUtils';
 import { renderLayerContent } from '../engine/layerRender';
 import { worldBounds } from '../engine/selection';
 import { applyCrop } from '../tools/viewAndCropTools';
+import { activeArtboard } from './layerActions';
 import { getState, useEditorStore } from './useEditorStore';
 
 /** Menu Immagine: dimensione immagine, dimensione quadro, rotazione/riflessione del quadro, rifila. */
@@ -39,12 +42,13 @@ export function resizeImage(newW: number, newH: number): void {
       };
     }
     const k = Math.sqrt(sx * sy);
-    const next: Layer = { ...l, mask: null };
+    const next: Layer = { ...l };
     if (l.text) next.text = { ...l.text, fontSize: Math.max(1, l.text.fontSize * k) };
     if (l.shape) next.shape = { ...l.shape, w: Math.round(l.shape.w * sx), h: Math.round(l.shape.h * sy), strokeWidth: l.shape.strokeWidth * k };
     if (l.smart) next.smart = { ...l.smart, w: Math.max(1, Math.round(l.smart.w * sx)), h: Math.max(1, Math.round(l.smart.h * sy)) };
     if (l.frame) next.frame = { ...l.frame, w: Math.max(1, Math.round(l.frame.w * sx)), h: Math.max(1, Math.round(l.frame.h * sy)) };
     next.canvas = renderLayerContent(next);
+    next.mask = l.mask ? resampleMask(l.mask, next.canvas.width, next.canvas.height) : null;
     next.x = Math.round(cx - next.canvas.width / 2);
     next.y = Math.round(cy - next.canvas.height / 2);
     return next;
@@ -115,13 +119,27 @@ export function transformCanvas(op: 'rot-90' | 'rot-270' | 'rot-180' | 'flip-h' 
     const rotation = op.startsWith('flip') ? -l.rotation : l.rotation + angle;
     return { ...l, rotation, x: Math.round(c.x - l.canvas.width / 2), y: Math.round(c.y - l.canvas.height / 2) };
   });
+  const mapRect = (r: { x: number; y: number; w: number; h: number }) => {
+    const c = mapPt(r.x + r.w / 2, r.y + r.h / 2);
+    const w = swap ? r.h : r.w;
+    const h = swap ? r.w : r.h;
+    return { x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), w, h };
+  };
   const artboards = s.doc.artboards.map((a) => {
-    const c = mapPt(a.x + a.width / 2, a.y + a.height / 2);
-    const w = swap ? a.height : a.width;
-    const h = swap ? a.width : a.height;
-    return { ...a, x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), width: w, height: h };
+    const r = mapRect({ x: a.x, y: a.y, w: a.width, h: a.height });
+    return { ...a, x: r.x, y: r.y, width: r.w, height: r.h };
   });
-  s.patchDoc({ layers, artboards, width: swap ? s.doc.height : s.doc.width, height: swap ? s.doc.width : s.doc.height, slices: [] });
+  const slices = s.doc.slices.map((sl) => ({ ...sl, ...mapRect(sl) }));
+  const paths = s.doc.paths.map((p) => ({
+    ...p,
+    points: p.points.map((pt) => {
+      const a = mapPt(pt.x, pt.y);
+      const i = mapPt(pt.inX, pt.inY);
+      const o = mapPt(pt.outX, pt.outY);
+      return { ...pt, x: a.x, y: a.y, inX: i.x, inY: i.y, outX: o.x, outY: o.y };
+    }),
+  }));
+  s.patchDoc({ layers, artboards, slices, paths, width: swap ? s.doc.height : s.doc.width, height: swap ? s.doc.width : s.doc.height });
   useEditorStore.setState({ selection: null });
   for (const l of getState().doc.layers) getState().touchLayer(l.id);
   requestRender();
@@ -129,17 +147,16 @@ export function transformCanvas(op: 'rot-90' | 'rot-270' | 'rot-180' | 'flip-h' 
   getState().fitToScreen();
 }
 
-/** Rifila: ritaglia la tavola attiva ai pixel non trasparenti. */
+/** Rifila: ritaglia la tavola attiva ai suoi pixel non trasparenti (senza il colore di sfondo della tavola). */
 export function trimTransparent(): void {
   const s = getState();
-  const comp = getComposite();
-  const b = contentBounds(comp);
+  const ab = activeArtboard();
+  const b = contentBounds(compositeArtboard(s.doc, ab, {}, false));
   if (!b) {
-    s.toast('info', 'Il documento è vuoto: niente da rifilare.');
+    s.toast('info', 'La tavola è vuota: niente da rifilare.');
     return;
   }
-  const wb = worldBounds(s.doc);
-  applyCrop({ x: wb.x + b.x, y: wb.y + b.y, w: b.w, h: b.h });
+  applyCrop({ x: ab.x + b.x, y: ab.y + b.y, w: b.w, h: b.h });
 }
 
 export function setArtboardBackground(color: string): void {
