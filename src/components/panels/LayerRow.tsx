@@ -71,7 +71,7 @@ export const LayerRow = memo(function LayerRow({ layer, active, depth }: { layer
           startTextEditing(layer.id, false);
         } else if (layer.type === 'smart') editSmartContents(layer.id);
       }}
-      aria-selected={active}
+      aria-current={active || undefined}
       className={`relative flex items-center gap-1.5 h-[38px] pr-2 border-b border-[#1f1f1f] cursor-default ${active ? 'bg-[#4b4b4b]' : 'hover:bg-[#2f2f2f]'}`}
     >
       {dropPos && <span className={`absolute left-0 right-0 h-[2px] bg-accent ${dropPos === 'above' ? 'top-0' : 'bottom-0'}`} />}
@@ -165,7 +165,7 @@ export function GroupRow({ group, active, depth }: { group: LayerGroup; active: 
         if (id) moveLayerIntoGroup(id, group.id);
       }}
       onClick={() => setActiveGroup(group.id)}
-      aria-selected={active}
+      aria-current={active || undefined}
       className={`flex items-center gap-1 h-[30px] pr-2 border-b border-[#1f1f1f] ${active ? 'bg-[#4b4b4b]' : 'hover:bg-[#2f2f2f]'} ${over ? 'ring-1 ring-accent ring-inset' : ''}`}
     >
       <button

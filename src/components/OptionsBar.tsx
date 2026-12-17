@@ -84,7 +84,7 @@ export function OptionsBar() {
   const editingMask = useEditorStore((s) => s.doc.layers.find((l) => l.id === s.activeLayerId)?.editingMask);
   const Icon = TOOL_ICONS[tool] ?? EraserIcon;
   return (
-    <div className="h-9 shrink-0 bg-bar border-b border-line flex items-center gap-1.5 px-2 overflow-x-auto overflow-y-visible">
+    <div role="region" aria-label="Opzioni dello strumento" className="h-9 shrink-0 bg-bar border-b border-line flex items-center gap-1.5 px-2 overflow-x-auto overflow-y-visible">
       <span className="flex items-center gap-1.5 pr-1 text-fg" title={toolMeta(tool).label}>
         <Icon size={16} strokeWidth={1.6} />
         <span className="font-medium whitespace-nowrap">{toolMeta(tool).label}</span>

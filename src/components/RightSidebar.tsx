@@ -3,7 +3,8 @@ import { ChevronsLeft, ChevronsRight, FolderOpen, Grid3x3, History, Layers, Pale
 import { openPanel } from '../state/panels';
 import { useEditorStore } from '../state/useEditorStore';
 import { AdjustmentsPanel } from './panels/AdjustmentsPanel';
-import { ColorPanel, SwatchesPanel } from './panels/ColorPanel';
+import { ColorPanel } from './panels/ColorPanel';
+import { SwatchesPanel } from './panels/SwatchesPanel';
 import { FolderExplorerPanel } from './panels/FolderExplorerPanel';
 import { HistoryPanel } from './panels/HistoryPanel';
 import { LayersPanel, layersMenu } from './panels/LayersPanel';

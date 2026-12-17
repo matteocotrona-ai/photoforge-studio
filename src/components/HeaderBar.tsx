@@ -17,7 +17,8 @@ export function HeaderBar() {
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
   return (
-    <div className="h-9 shrink-0 bg-bar border-b border-line flex items-center select-none">
+    <header className="h-9 shrink-0 bg-bar border-b border-line flex items-center select-none">
+      <h1 className="sr-only">PhotoForge Studio Pro</h1>
       <div className="w-11 h-full flex items-center justify-center border-r border-line">
         <span className="w-6 h-6 rounded-[4px] bg-[#001e36] text-accent font-bold text-[11px] flex items-center justify-center border border-accent/40">Pf</span>
       </div>
@@ -41,6 +42,7 @@ export function HeaderBar() {
           }}
           spellCheck={false}
           title="Nome del progetto (modificabile)"
+          aria-label="Nome del progetto"
           className="bg-transparent hover:bg-input focus:bg-input border border-transparent focus:border-accent rounded px-2 h-6 text-center min-w-[120px] max-w-[320px] w-auto text-fg"
           style={{ width: `${Math.max(12, name.length + 2)}ch` }}
         />
@@ -56,6 +58,6 @@ export function HeaderBar() {
           Esporta
         </Button>
       </div>
-    </div>
+    </header>
   );
 }

@@ -10,6 +10,8 @@
   --color-fg: #e5e5e5;
   --color-muted: #9e9e9e;
   --color-accent: #0d99ff;
+  /* pulsanti pieni ed evidenziazione dei menu: il blu più scuro dei pulsanti di Photoshop, testo bianco 4.5:1 */
+  --color-accent-strong: #1473e6;
   --color-danger: #e5484d;
   --color-hover: #333333;
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -55,31 +57,36 @@ html, body, #root {
 *::-webkit-scrollbar-thumb { background: #4a4a4a; border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
 *::-webkit-scrollbar-thumb:hover { background: #5a5a5a; background-clip: padding-box; }
 
-/* Controlli */
-input, select, textarea, button { font: inherit; color: inherit; }
-input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; height: 14px; cursor: pointer; }
-input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: #4a4a4a; border-radius: 2px; }
-input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -4px; border-radius: 50%; background: #e5e5e5; border: 1px solid #1f1f1f; }
-input[type="range"]::-moz-range-track { height: 3px; background: #4a4a4a; border-radius: 2px; }
-input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #e5e5e5; border: 1px solid #1f1f1f; }
-input[type="color"] { -webkit-appearance: none; border: none; padding: 0; background: none; cursor: pointer; }
-input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-input[type="color"]::-webkit-color-swatch { border: 1px solid #3a3a3a; border-radius: 2px; }
-/* Menu a discesa come in Photoshop: riquadro scuro con piccola freccia grigia, senza aspetto nativo */
-select {
-  -webkit-appearance: none;
-  appearance: none;
-  background: var(--color-input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M.5.5 4 4 7.5.5' fill='none' stroke='%239e9e9e' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right 6px center;
-  border: 1px solid var(--color-line);
-  border-radius: 3px;
-  padding: 1px 20px 1px 6px;
-  outline: none;
-  cursor: default;
+/* Controlli: nel livello base, così le classi di utilità (text-white, bg-…) hanno la precedenza */
+@layer base {
+  /* Controlli */
+  input, select, textarea, button { font: inherit; color: inherit; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; height: 14px; cursor: pointer; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: #4a4a4a; border-radius: 2px; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -4px; border-radius: 50%; background: #e5e5e5; border: 1px solid #1f1f1f; }
+  input[type="range"]::-moz-range-track { height: 3px; background: #4a4a4a; border-radius: 2px; }
+  input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #e5e5e5; border: 1px solid #1f1f1f; }
+  input[type="color"] { -webkit-appearance: none; border: none; padding: 0; background: none; cursor: pointer; }
+  input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type="color"]::-webkit-color-swatch { border: 1px solid #3a3a3a; border-radius: 2px; }
+  /* Menu a discesa come in Photoshop: riquadro scuro con piccola freccia grigia, senza aspetto nativo */
+  select {
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--color-input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M.5.5 4 4 7.5.5' fill='none' stroke='%239e9e9e' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right 6px center;
+    border: 1px solid var(--color-line);
+    border-radius: 3px;
+    padding: 1px 20px 1px 6px;
+    outline: none;
+    cursor: default;
+  }
+  select:hover { border-color: #4a4a4a; }
+  select:disabled { opacity: 0.4; }
+  option { background: var(--color-panel); color: var(--color-fg); }
+  /* focus da tastiera visibile su pulsanti e schede, come l'anello blu di Photoshop */
+  button:focus-visible, [role="tab"]:focus-visible, [tabindex]:focus-visible { outline: 1px solid var(--color-accent); outline-offset: -1px; }
+  select:focus, input:focus, textarea:focus { border-color: var(--color-accent) !important; outline: none; }
 }
-select:hover { border-color: #4a4a4a; }
-select:disabled { opacity: 0.4; }
-option { background: var(--color-panel); color: var(--color-fg); }
-select:focus, input:focus, textarea:focus { border-color: var(--color-accent) !important; outline: none; }
 
 /* Scacchiera trasparenza per miniature */
 .checker {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Menu } from 'lucide-react';
 import type { MenuItem } from '../ui/MenuBar';
 
@@ -47,7 +47,7 @@ function PanelMenu({ items }: { items: () => MenuItem[] }) {
                 key={k}
                 role="menuitem"
                 disabled={it.disabled}
-                className="w-full flex items-center gap-2 px-3 h-[24px] text-left hover:bg-accent hover:text-white disabled:opacity-35 disabled:pointer-events-none"
+                className="w-full flex items-center gap-2 px-3 h-[24px] text-left hover:bg-accent-strong hover:text-white disabled:opacity-35 disabled:pointer-events-none"
                 onClick={() => {
                   setOpen(false);
                   it.action();
@@ -83,24 +83,40 @@ export function PanelGroup<T extends string>({
   children: ReactNode;
   className?: string;
 }) {
+  const uid = useId();
+  const tabId = (id: T) => `${uid}-tab-${id}`;
+  /** Frecce sinistra/destra, Home e Fine spostano la scheda attiva (schema WAI-ARIA delle schede). */
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const i = tabs.findIndex((t) => t.id === active);
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const t = tabs[(next + tabs.length) % tabs.length];
+    onTab(t.id);
+    document.getElementById(tabId(t.id))?.focus();
+  };
   return (
     <section className={`flex flex-col min-h-0 bg-panel ${className}`}>
-      <div role="tablist" className="h-[26px] shrink-0 flex items-stretch bg-[#1f1f1f] border-b border-line">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={t.id === active}
-            className={`px-3 text-[12px] border-r border-line ${t.id === active ? 'bg-panel text-fg font-medium -mb-px' : 'text-muted hover:text-fg'}`}
-            onClick={() => onTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="h-[26px] shrink-0 flex items-stretch bg-[#1f1f1f] border-b border-line">
+        <div role="tablist" className="flex items-stretch" onKeyDown={onKey}>
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              id={tabId(t.id)}
+              role="tab"
+              aria-selected={t.id === active}
+              tabIndex={t.id === active ? 0 : -1}
+              className={`px-3 text-[12px] border-r border-line ${t.id === active ? 'bg-panel text-fg font-medium -mb-px' : 'text-muted hover:text-fg'}`}
+              onClick={() => onTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
         <span className="flex-1" />
         {menu && <PanelMenu items={menu} />}
       </div>
-      <div role="tabpanel" className="flex-1 min-h-0 flex flex-col">
+      <div role="tabpanel" aria-labelledby={tabId(active)} className="flex-1 min-h-0 flex flex-col">
         {children}
       </div>
     </section>

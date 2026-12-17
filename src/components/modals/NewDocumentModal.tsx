@@ -85,7 +85,7 @@ export function NewDocumentModal() {
                 <PresetGlyph w={p.width} h={p.height} active={active} />
                 <span className="flex flex-col min-w-0">
                   <span className={active ? 'text-fg font-medium' : ''}>{p.label}</span>
-                  <span className="text-muted text-[11px]">
+                  <span className={`text-[11px] ${active ? 'text-[#b8b8b8]' : 'text-muted'}`}>
                     {p.width} × {p.height} px · {p.note}
                   </span>
                 </span>

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
-import { ArrowLeftRight, Plus, RotateCcw } from 'lucide-react';
+import { ArrowLeftRight, RotateCcw } from 'lucide-react';
 import { hexToRgb, hsvToRgb, rgbToHex, rgbToHsv } from '../../engine/canvasUtils';
 import { getState, useEditorStore } from '../../state/useEditorStore';
 import { IconButton, NumberField } from '../ui/Controls';
-import { PanelFooter } from './PanelChrome';
 
-/** Pannelli Colore e Campioni in stile Photoshop: colori di primo piano/sfondo, campo S/B, striscia tonalità. */
+/** Pannello Colore in stile Photoshop: colori di primo piano/sfondo, campo S/B, striscia tonalità. */
 
 type Target = 'fg' | 'bg';
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -187,38 +186,5 @@ export function ColorPanel() {
         ))}
       </div>
     </div>
-  );
-}
-
-export function SwatchesPanel() {
-  const swatches = useEditorStore((s) => s.swatches);
-  const fg = useEditorStore((s) => s.fg);
-  return (
-    <>
-      <div className="flex-1 min-h-0 overflow-y-auto p-2.5">
-        <div className="grid grid-cols-[repeat(auto-fill,18px)] gap-1">
-          {swatches.map((c) => (
-            <button
-              key={c}
-              className="w-[18px] h-[18px] border border-[#111] hover:outline hover:outline-1 hover:outline-white"
-              style={{ background: c }}
-              title={`${c} · clic: primo piano · Ctrl+clic: sfondo · Alt+clic: elimina`}
-              aria-label={`Campione ${c}`}
-              onClick={(e) => {
-                const s = getState();
-                if (e.altKey) useEditorStore.setState({ swatches: s.swatches.filter((x) => x !== c) });
-                else if (e.ctrlKey || e.metaKey) s.setBg(c);
-                else s.setFg(c);
-              }}
-            />
-          ))}
-        </div>
-      </div>
-      <PanelFooter info={`${swatches.length} campioni`}>
-        <IconButton title="Aggiungi il colore di primo piano ai campioni" onClick={() => getState().addSwatch(fg)} disabled={swatches.includes(fg)}>
-          <Plus size={15} />
-        </IconButton>
-      </PanelFooter>
-    </>
   );
 }

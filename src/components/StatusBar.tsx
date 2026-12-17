@@ -20,10 +20,11 @@ export function StatusBar() {
   const zoomAt = useEditorStore((s) => s.zoomAt);
   const ab = doc.artboards[0];
   return (
-    <div className="h-6 shrink-0 bg-bar border-t border-line flex items-center gap-4 px-3 text-[11px] text-muted whitespace-nowrap overflow-hidden">
+    <footer className="h-6 shrink-0 bg-bar border-t border-line flex items-center gap-4 px-3 text-[11px] text-muted whitespace-nowrap overflow-hidden">
       <span className="flex items-center gap-1">
         <select
           className="h-[18px] text-[11px] py-0"
+          aria-label="Zoom"
           value={ZOOMS.find((z) => Math.abs(z - zoom) < 0.001) ?? 'custom'}
           onChange={(e) => {
             const z = parseFloat(e.target.value);
@@ -74,6 +75,6 @@ export function StatusBar() {
       <span>
         Strumento: <span className="text-fg">{toolMeta(tool).label}</span>
       </span>
-    </div>
+    </footer>
   );
 }

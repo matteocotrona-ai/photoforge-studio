@@ -41,6 +41,7 @@ export function SliderRow({
           step={step}
           suffix={suffix}
           width={50}
+          title={label}
           onChange={onChange}
           onCommit={() => onCommit?.()}
         />
@@ -48,6 +49,7 @@ export function SliderRow({
       <input
         type="range"
         className="w-full"
+        aria-label={label}
         min={min}
         max={max}
         step={step}
@@ -123,7 +125,7 @@ export function InlineSlider({
       />
       {open && (
         <span className="fixed z-50 bg-bar border border-line rounded px-2 py-1 shadow-xl w-40" style={{ left: open.x, top: open.y }}>
-          <input type="range" className="w-full" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} />
+          <input type="range" className="w-full" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} />
         </span>
       )}
     </span>
@@ -144,7 +146,7 @@ export function Select<T extends string>({
   className?: string;
 }) {
   return (
-    <select className={`h-[22px] ${className}`} value={value} title={title} onChange={(e) => onChange(e.target.value as T)}>
+    <select className={`h-[22px] ${className}`} value={value} title={title} aria-label={title} onChange={(e) => onChange(e.target.value as T)}>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
@@ -180,7 +182,7 @@ export function Button({
 }) {
   const styles = {
     default: 'bg-[#3a3a3a] hover:bg-[#454545] text-fg',
-    primary: 'bg-accent hover:bg-[#2aa5ff] text-white',
+    primary: 'bg-accent-strong hover:bg-[#0d66d0] text-white',
     danger: 'bg-danger/90 hover:bg-danger text-white',
     ghost: 'bg-transparent hover:bg-hover text-fg',
   }[variant];
