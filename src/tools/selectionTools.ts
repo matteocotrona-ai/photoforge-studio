@@ -4,7 +4,7 @@ import { createCanvas, ctx2d } from '../engine/canvasUtils';
 import { layerWorldImage } from '../engine/compositing';
 import { floodFillMask, maskToCanvas } from '../engine/floodFill';
 import { rectFromPoints } from '../engine/geometry';
-import { combineSelection, featherSelection, polygonMask, shapeMask, worldBounds, type RawMask } from '../engine/selection';
+import { buildSelection, combineSelection, featherSelection, polygonMask, shapeMask, worldBounds, type RawMask } from '../engine/selection';
 import { getState } from '../state/useEditorStore';
 import { overlay } from './toolState';
 import type { ToolHandler, ToolPointer } from './toolUtils';
@@ -20,8 +20,14 @@ function modeFor(p: ToolPointer): SelectionMode {
 
 function applyMask(mask: RawMask, mode: SelectionMode, label: string): void {
   const s = getState();
-  let sel = combineSelection(s.doc, s.selection, mask, mode);
-  if (sel && s.settings.feather > 0 && mode === 'new') sel = featherSelection(sel, s.settings.feather);
+  // la sfumatura riguarda la nuova forma, qualunque sia la modalità di combinazione
+  let shape = mask;
+  if (s.settings.feather > 0) {
+    const raw = buildSelection(mask.canvas, mask.x, mask.y);
+    const soft = raw ? featherSelection(raw, s.settings.feather) : null;
+    if (soft) shape = { canvas: soft.canvas, x: soft.x, y: soft.y };
+  }
+  const sel = combineSelection(s.doc, s.selection, shape, mode);
   s.setSelection(sel);
   s.commit(sel ? label : 'Deseleziona');
 }

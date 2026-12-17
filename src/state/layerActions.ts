@@ -174,6 +174,13 @@ export function reorderLayer(dragId: string, targetId: string, where: 'above' | 
   const rest = s.doc.layers.filter((l) => l.id !== dragId);
   const ti = rest.findIndex((l) => l.id === targetId);
   const moved: Layer = { ...drag, groupId: intoGroup !== undefined ? intoGroup : target.groupId, artboardId: target.artboardId };
+  if (drag.artboardId !== target.artboardId) {
+    // cambiando tavola il livello mantiene la posizione relativa all'origine della tavola
+    const from = s.doc.artboards.find((a) => a.id === drag.artboardId) ?? s.doc.artboards[0];
+    const to = s.doc.artboards.find((a) => a.id === target.artboardId) ?? s.doc.artboards[0];
+    moved.x += to.x - from.x;
+    moved.y += to.y - from.y;
+  }
   rest.splice(where === 'above' ? ti + 1 : ti, 0, moved);
   s.patchDoc({ layers: normalizeGroups(rest) });
   s.commit('Sposta livello');
