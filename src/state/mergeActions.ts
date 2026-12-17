@@ -107,7 +107,7 @@ export function rasterizeLayer(id: string): void {
     shape: undefined,
     smart: undefined,
     frame: undefined,
-    mask: layer.rotation ? null : layer.mask,
+    mask: layer.mask && layer.rotation ? bakeRotation(layer, layer.mask).canvas : layer.mask,
   });
   requestRender(id);
   s.commit('Rasterizza livello');

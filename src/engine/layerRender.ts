@@ -157,9 +157,10 @@ export function renderLayerContent(layer: Layer): HTMLCanvasElement {
 /**
  * "Cuoce" un livello in raster: applica la rotazione nei pixel.
  * Restituisce canvas e nuova posizione (rotazione azzerata).
+ * `source` (stesse dimensioni del canvas, es. la maschera) viene ruotato allo stesso modo.
  */
-export function bakeRotation(layer: Layer): { canvas: HTMLCanvasElement; x: number; y: number } {
-  if (!layer.rotation) return { canvas: layer.canvas, x: layer.x, y: layer.y };
+export function bakeRotation(layer: Layer, source: HTMLCanvasElement = layer.canvas): { canvas: HTMLCanvasElement; x: number; y: number } {
+  if (!layer.rotation) return { canvas: source, x: layer.x, y: layer.y };
   const w = layer.canvas.width;
   const h = layer.canvas.height;
   const cos = Math.abs(Math.cos(layer.rotation));
@@ -170,7 +171,7 @@ export function bakeRotation(layer: Layer): { canvas: HTMLCanvasElement; x: numb
   const ctx = ctx2d(c);
   ctx.translate(bw / 2, bh / 2);
   ctx.rotate(layer.rotation);
-  ctx.drawImage(layer.canvas, -w / 2, -h / 2);
+  ctx.drawImage(source, -w / 2, -h / 2);
   const cx = layer.x + w / 2;
   const cy = layer.y + h / 2;
   return { canvas: c, x: Math.round(cx - bw / 2), y: Math.round(cy - bh / 2) };
