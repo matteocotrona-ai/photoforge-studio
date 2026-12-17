@@ -1,13 +1,13 @@
 import { useEditorStore } from '../state/useEditorStore';
+import { formatZoom } from './format';
 
 /**
  * Scheda del documento come in Photoshop: "Nome @ 100% (Livello 1, RGB/8)". Con la prova colori
  * attiva Photoshop aggiunge lo spazio simulato ("RGB/8/CMYK"); il profilo P3 è indicato tra parentesi.
  */
 export function documentTabLabel(o: { name: string; zoom: number; layer: string | null; profile: string; softProof: boolean }): string {
-  const zoom = o.zoom >= 1 ? Math.round(o.zoom * 100) : Math.round(o.zoom * 1000) / 10;
   const mode = `RGB/8${o.profile === 'display-p3' ? ' P3' : ''}${o.softProof ? '/CMYK' : ''}`;
-  return `${o.name} @ ${zoom}% (${o.layer ? `${o.layer}, ` : ''}${mode})`;
+  return `${o.name} @ ${formatZoom(o.zoom)} (${o.layer ? `${o.layer}, ` : ''}${mode})`;
 }
 
 export function DocumentTab() {

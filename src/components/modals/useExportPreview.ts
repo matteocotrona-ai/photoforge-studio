@@ -3,6 +3,7 @@ import type { ExportOptions } from '../../types/workspace';
 import { canvasToBlob } from '../../engine/canvasUtils';
 import { renderForExport } from '../../io/imageIO';
 import { activeArtboard } from '../../state/layerActions';
+import { formatNumber } from '../format';
 import { getState } from '../../state/useEditorStore';
 
 export interface ExportPreview {
@@ -49,6 +50,6 @@ export function useExportPreview(opts: ExportOptions): ExportPreview {
 
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+  if (n < 1024 * 1024) return `${formatNumber(n / 1024)} KB`;
+  return `${formatNumber(n / 1024 / 1024, 2)} MB`;
 }

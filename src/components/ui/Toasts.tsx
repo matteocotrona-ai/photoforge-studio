@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from 'lucide-r
 import type { Toast } from '../../types/workspace';
 import { useEditorStore } from '../../state/useEditorStore';
 
-/** Notifiche toast non invasive (in basso a destra) + indicatore di lavorazione dei motori. */
+/** Notifiche toast non invasive (in basso a destra nell'area del documento, senza coprire i pannelli) + indicatore di lavorazione dei motori. */
 
 const ICONS = {
   info: <Info size={15} className="text-accent shrink-0" />,
@@ -44,7 +44,7 @@ export function Toasts() {
   const toasts = useEditorStore((s) => s.toasts);
   const busy = useEditorStore((s) => s.busy);
   return (
-    <div className="fixed right-3 bottom-9 z-[200] flex flex-col gap-2 items-end pointer-events-none">
+    <div className="absolute right-3 bottom-3 z-[200] flex flex-col gap-2 items-end pointer-events-none">
       {busy && (
         <div className="animate-toast-in flex items-center gap-2 bg-bar/95 border border-accent/60 rounded-md shadow-xl px-3 py-2 w-[340px]">
           <Loader2 size={15} className="text-accent animate-spin shrink-0" />

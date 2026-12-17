@@ -117,8 +117,8 @@ export function buildMenus(): MenuDef[] {
     {
       label: 'Immagine',
       items: () => [
-        { label: 'Dimensione immagine…', action: () => s().setModal('image-size') },
-        { label: 'Dimensione quadro…', action: () => s().setModal('canvas-size') },
+        { label: 'Dimensione immagine…', shortcut: 'Ctrl+Alt+I', action: () => s().setModal('image-size') },
+        { label: 'Dimensione quadro…', shortcut: 'Ctrl+Alt+C', action: () => s().setModal('canvas-size') },
         { label: 'Rifila pixel trasparenti', action: trimTransparent },
         SEP,
         { label: 'Ruota quadro 90° orario', action: () => transformCanvas('rot-90') },

@@ -54,8 +54,7 @@ export function TextOptions() {
         }}
         onCommit={commit}
       />
-      <Label>Interlinea:</Label>
-      <NumberField
+      <NumberField label="Interlinea"
         value={t?.lineHeight ?? st.lineHeight}
         min={0.5}
         max={4}
@@ -114,12 +113,10 @@ export function ShapeOptions() {
       />
       <Toggle label="Riempimento (PP)" checked={st.shapeFill} onChange={(v) => set({ shapeFill: v })} />
       <Toggle label="Traccia (sfondo)" checked={st.shapeStroke} onChange={(v) => set({ shapeStroke: v })} />
-      <Label>Spessore:</Label>
-      <NumberField value={st.shapeStrokeWidth} min={1} max={200} onChange={(v) => set({ shapeStrokeWidth: v })} suffix="px" />
+      <NumberField label="Spessore" value={st.shapeStrokeWidth} min={1} max={200} onChange={(v) => set({ shapeStrokeWidth: v })} suffix="px" />
       {st.shapeKind === 'rounded' && (
         <>
-          <Label>Raggio:</Label>
-          <NumberField value={st.shapeRadius} min={0} max={1000} onChange={(v) => set({ shapeRadius: v })} suffix="px" />
+          <NumberField label="Raggio" value={st.shapeRadius} min={0} max={1000} onChange={(v) => set({ shapeRadius: v })} suffix="px" />
         </>
       )}
       <span className="text-muted ml-2">Shift: proporzioni/45° · Alt: dal centro</span>
@@ -149,8 +146,7 @@ export function FrameOptions() {
       </Button>
       {frame?.frame?.content && (
         <>
-          <Label>Scala contenuto:</Label>
-          <NumberField
+          <NumberField label="Scala contenuto"
             value={Math.round(frame.frame.contentScale * 100)}
             min={10}
             max={800}

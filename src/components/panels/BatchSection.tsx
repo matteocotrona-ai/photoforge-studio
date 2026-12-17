@@ -48,8 +48,7 @@ export function BatchSection({ folder, entries }: { folder: LocalFolder; entries
       <div className="flex items-center gap-1.5">
         <Label>Formato:</Label>
         <Select title="Formato di uscita" value={cfg.format} onChange={(v) => set({ format: v })} options={[{ value: 'png', label: 'PNG' }, { value: 'jpg', label: 'JPG' }, { value: 'webp', label: 'WebP' }]} />
-        <Label>Lato max:</Label>
-        <NumberField title="Lato massimo in pixel (0 = dimensioni originali)" value={cfg.maxSize} min={0} max={20000} width={54} suffix="px" onChange={(v) => set({ maxSize: Math.round(v) })} />
+        <NumberField label="Lato max" title="Lato massimo in pixel (0 = dimensioni originali)" value={cfg.maxSize} min={0} max={20000} width={54} suffix="px" onChange={(v) => set({ maxSize: Math.round(v) })} />
       </div>
       {cfg.format !== 'png' && <SliderRow label="Qualità" min={10} max={100} value={Math.round(cfg.quality * 100)} suffix="%" onChange={(v) => set({ quality: v / 100 })} />}
       <div className="flex items-center gap-1.5">

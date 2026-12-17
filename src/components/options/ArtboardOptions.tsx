@@ -49,10 +49,8 @@ export function ArtboardOptions() {
     <>
       <Label>Tavola:</Label>
       <NameField key={ab.id} ab={ab} />
-      <Label>L:</Label>
-      <NumberField value={ab.width} min={1} max={30000} title="Larghezza della tavola" onChange={(v) => patchArtboard(ab.id, { width: Math.round(v) })} onCommit={() => commit('Dimensioni tavola')} suffix="px" />
-      <Label>A:</Label>
-      <NumberField value={ab.height} min={1} max={30000} title="Altezza della tavola" onChange={(v) => patchArtboard(ab.id, { height: Math.round(v) })} onCommit={() => commit('Dimensioni tavola')} suffix="px" />
+      <NumberField label="L" value={ab.width} min={1} max={30000} title="Larghezza della tavola" onChange={(v) => patchArtboard(ab.id, { width: Math.round(v) })} onCommit={() => commit('Dimensioni tavola')} suffix="px" />
+      <NumberField label="A" value={ab.height} min={1} max={30000} title="Altezza della tavola" onChange={(v) => patchArtboard(ab.id, { height: Math.round(v) })} onCommit={() => commit('Dimensioni tavola')} suffix="px" />
       <Label>Sfondo:</Label>
       <Select
         value={ab.background === 'transparent' ? 'transparent' : 'color'}

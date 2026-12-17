@@ -53,6 +53,9 @@ export function useKeyboardShortcuts(): void {
           e.preventDefault();
           fn();
         };
+        // Ctrl+Alt+I / Ctrl+Alt+C come in Photoshop (codice fisico: con Alt il carattere cambia sul Mac)
+        if (e.altKey && e.code === 'KeyI') return run(() => s.setModal('image-size'));
+        if (e.altKey && e.code === 'KeyC') return run(() => s.setModal('canvas-size'));
         if (key === 'z' && e.shiftKey) return run(s.redo);
         if (key === 'z') return run(s.undo);
         if (key === 'y') return run(s.redo);

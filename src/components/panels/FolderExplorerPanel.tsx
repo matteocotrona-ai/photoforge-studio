@@ -3,6 +3,7 @@ import { FileImage, FileJson, FolderOpen, Layers, RefreshCw, Search } from 'luci
 import type { FileKind, LocalFileEntry } from '../../types/workspace';
 import { FolderAccessError, isFsAccessSupported, openFolder, readEntry, refreshFolder } from '../../io/fileSystem';
 import { openFiles } from '../../io/imageIO';
+import { formatNumber } from '../format';
 import { getState, useEditorStore } from '../../state/useEditorStore';
 import { Button, IconButton, Select } from '../ui/Controls';
 import { BatchSection } from './BatchSection';
@@ -16,7 +17,7 @@ const KIND_ICON = { image: FileImage, psd: Layers, project: FileJson, other: Fil
 function formatSize(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  return `${formatNumber(n / 1024 / 1024)} MB`;
 }
 
 async function open(entries: LocalFileEntry[], mode: 'open' | 'layer'): Promise<void> {

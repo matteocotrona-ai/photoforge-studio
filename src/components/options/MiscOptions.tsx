@@ -5,6 +5,7 @@ import { getState, useEditorStore } from '../../state/useEditorStore';
 import { cancelTransform, commitTransform, startTransform } from '../../tools/moveAndTransform';
 import { applyCrop } from '../../tools/viewAndCropTools';
 import { Button, Divider, IconButton, Label, NumberField, Toggle } from '../ui/Controls';
+import { formatNumber, formatZoom } from '../format';
 
 /** Opzioni per Sposta, Trasformazione, Ritaglio, Sezioni, Vista e Righello. */
 
@@ -49,15 +50,11 @@ export function TransformOptions() {
   const pctH = (t.cur.h / t.orig.h) * 100;
   return (
     <>
-      <Label>X:</Label>
-      <NumberField value={Math.round(t.cur.x)} onChange={(v) => set({ x: v })} suffix="px" />
-      <Label>Y:</Label>
-      <NumberField value={Math.round(t.cur.y)} onChange={(v) => set({ y: v })} suffix="px" />
+      <NumberField label="X" value={Math.round(t.cur.x)} onChange={(v) => set({ x: v })} suffix="px" />
+      <NumberField label="Y" value={Math.round(t.cur.y)} onChange={(v) => set({ y: v })} suffix="px" />
       <Divider />
-      <Label>L:</Label>
-      <NumberField value={Math.round(pctW * 10) / 10} min={1} onChange={(v) => set({ w: (t.orig.w * v) / 100 })} suffix="%" />
-      <Label>A:</Label>
-      <NumberField value={Math.round(pctH * 10) / 10} min={1} onChange={(v) => set({ h: (t.orig.h * v) / 100 })} suffix="%" />
+      <NumberField label="L" value={Math.round(pctW * 10) / 10} min={1} onChange={(v) => set({ w: (t.orig.w * v) / 100 })} suffix="%" />
+      <NumberField label="A" value={Math.round(pctH * 10) / 10} min={1} onChange={(v) => set({ h: (t.orig.h * v) / 100 })} suffix="%" />
       <Divider />
       <Label>∠</Label>
       <NumberField value={Math.round(((t.cur.rotation * 180) / Math.PI) * 10) / 10} onChange={(v) => set({ rotation: (v * Math.PI) / 180 })} suffix="°" />
@@ -83,10 +80,8 @@ export function CropOptions() {
       {crop && (
         <>
           <Divider />
-          <Label>L:</Label>
-          <NumberField value={Math.round(crop.w)} min={1} onChange={(v) => useEditorStore.setState({ crop: { ...crop, w: v } })} suffix="px" />
-          <Label>A:</Label>
-          <NumberField value={Math.round(crop.h)} min={1} onChange={(v) => useEditorStore.setState({ crop: { ...crop, h: v } })} suffix="px" />
+          <NumberField label="L" value={Math.round(crop.w)} min={1} onChange={(v) => useEditorStore.setState({ crop: { ...crop, w: v } })} suffix="px" />
+          <NumberField label="A" value={Math.round(crop.h)} min={1} onChange={(v) => useEditorStore.setState({ crop: { ...crop, h: v } })} suffix="px" />
           <span className="flex-1" />
           <IconButton title="Annulla (Esc)" onClick={() => useEditorStore.setState({ crop: null })}>
             <X size={16} />
@@ -128,7 +123,7 @@ export function ViewOptions() {
   const z = (f: number) => s.zoomAt(f, s.viewport.w / 2, s.viewport.h / 2);
   return (
     <>
-      <Label>Zoom: {Math.round(zoom * 1000) / 10}%</Label>
+      <Label>Zoom: {formatZoom(zoom)}</Label>
       <Button onClick={() => z(1 / zoom)}>100%</Button>
       <Button onClick={s.fitToScreen}>Adatta allo schermo</Button>
       <Button onClick={() => z(1.5)}>+</Button>
@@ -145,12 +140,12 @@ export function MeasureOptions() {
   const b = { x: m.x2, y: m.y2 };
   return (
     <>
-      <Label>X: {m.x1.toFixed(1)}</Label>
-      <Label>Y: {m.y1.toFixed(1)}</Label>
-      <Label>L: {(m.x2 - m.x1).toFixed(1)}</Label>
-      <Label>A: {(m.y2 - m.y1).toFixed(1)}</Label>
-      <Label>∠: {angleDeg(a, b).toFixed(1)}°</Label>
-      <Label className="text-fg">D: {distance(a, b).toFixed(2)} px</Label>
+      <Label>X: {formatNumber(m.x1)}</Label>
+      <Label>Y: {formatNumber(m.y1)}</Label>
+      <Label>L: {formatNumber((m.x2 - m.x1))}</Label>
+      <Label>A: {formatNumber((m.y2 - m.y1))}</Label>
+      <Label>∠: {formatNumber(angleDeg(a, b))}°</Label>
+      <Label className="text-fg">D: {formatNumber(distance(a, b), 2)} px</Label>
       <Button onClick={() => useEditorStore.setState({ measure: null })}>Cancella</Button>
     </>
   );

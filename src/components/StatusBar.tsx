@@ -2,6 +2,7 @@ import { PROFILE_LABELS } from '../engine/colorManagement';
 import { angleDeg, distance } from '../engine/geometry';
 import { useEditorStore } from '../state/useEditorStore';
 import { toolMeta } from '../tools/toolRegistry';
+import { formatNumber, formatZoom } from './format';
 
 /** Barra di stato: dimensioni, zoom, coordinate, misure, profilo colore, livelli, strumento. */
 
@@ -18,7 +19,6 @@ export function StatusBar() {
   const viewport = useEditorStore((s) => s.viewport);
   const zoomAt = useEditorStore((s) => s.zoomAt);
   const ab = doc.artboards[0];
-  const pct = Math.round(zoom * 1000) / 10;
   return (
     <div className="h-6 shrink-0 bg-bar border-t border-line flex items-center gap-4 px-3 text-[11px] text-muted whitespace-nowrap overflow-hidden">
       <span className="flex items-center gap-1">
@@ -30,10 +30,10 @@ export function StatusBar() {
             if (!Number.isNaN(z)) zoomAt(z / zoom, viewport.w / 2, viewport.h / 2);
           }}
         >
-          {!ZOOMS.some((z) => Math.abs(z - zoom) < 0.001) && <option value="custom">{pct}%</option>}
+          {!ZOOMS.some((z) => Math.abs(z - zoom) < 0.001) && <option value="custom">{formatZoom(zoom)}</option>}
           {ZOOMS.map((z) => (
             <option key={z} value={z}>
-              {Math.round(z * 1000) / 10}%
+              {formatZoom(z)}
             </option>
           ))}
         </select>
@@ -58,8 +58,8 @@ export function StatusBar() {
       )}
       {measure && (
         <span>
-          Misura: <span className="text-fg">{distance({ x: measure.x1, y: measure.y1 }, { x: measure.x2, y: measure.y2 }).toFixed(1)} px</span> ∠{' '}
-          <span className="text-fg">{angleDeg({ x: measure.x1, y: measure.y1 }, { x: measure.x2, y: measure.y2 }).toFixed(1)}°</span>
+          Misura: <span className="text-fg">{formatNumber(distance({ x: measure.x1, y: measure.y1 }, { x: measure.x2, y: measure.y2 }))} px</span> ∠{' '}
+          <span className="text-fg">{formatNumber(angleDeg({ x: measure.x1, y: measure.y1 }, { x: measure.x2, y: measure.y2 }))}°</span>
         </span>
       )}
       <span className="flex-1" />

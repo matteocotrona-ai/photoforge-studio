@@ -75,8 +75,7 @@ function LayerControls() {
             s.commit('Metodo di fusione');
           }}
         />
-        <Label>Opacità:</Label>
-        <NumberField
+        <NumberField label="Opacità"
           title="Opacità del livello"
           width={44}
           suffix="%"

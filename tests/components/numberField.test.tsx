@@ -82,3 +82,54 @@ describe('NumberField, conferma senza modifiche', () => {
     expect(commits).toEqual([]);
   });
 });
+
+describe('NumberField come in Photoshop', () => {
+  it('non usa le frecce native del browser e mostra i decimali con la virgola', () => {
+    const { getByRole } = render(<Harness initial={61.9} commits={[]} />);
+    const input = getByRole('spinbutton') as HTMLInputElement;
+    expect(input.type).toBe('text');
+    expect(input.value).toBe('61,9');
+    expect(input.getAttribute('aria-valuenow')).toBe('61.9');
+  });
+
+  it('freccia su/giù cambia di un passo, con Maiusc di dieci; un solo passo di storia alla conferma', () => {
+    const commits: number[] = [];
+    const { getByRole, getByTestId } = render(<Harness initial={50} max={100} commits={commits} />);
+    const input = getByRole('spinbutton') as HTMLInputElement;
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    fireEvent.keyDown(input, { key: 'ArrowUp', shiftKey: true });
+    expect(getByTestId('value').textContent).toBe('61');
+    fireEvent.keyDown(input, { key: 'ArrowUp', shiftKey: true });
+    fireEvent.keyDown(input, { key: 'ArrowUp', shiftKey: true });
+    fireEvent.keyDown(input, { key: 'ArrowUp', shiftKey: true });
+    fireEvent.keyDown(input, { key: 'ArrowUp', shiftKey: true });
+    expect(getByTestId('value').textContent).toBe('100');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(getByTestId('value').textContent).toBe('99');
+    expect(commits).toEqual([]);
+    fireEvent.blur(input);
+    expect(commits).toEqual([99]);
+  });
+
+  it('trascinando l’etichetta il valore cambia (cursore "scrubby") e si registra un solo passo', () => {
+    const commits: number[] = [];
+    function Scrub() {
+      const [v, setV] = useState(10);
+      return (
+        <>
+          <NumberField label="Opacità" value={v} min={0} max={100} onChange={setV} onCommit={(x) => commits.push(x)} />
+          <output data-testid="value">{v}</output>
+        </>
+      );
+    }
+    const { getByText, getByTestId } = render(<Scrub />);
+    const label = getByText('Opacità:');
+    fireEvent.pointerDown(label, { clientX: 100, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(label, { clientX: 112, pointerId: 1 });
+    expect(getByTestId('value').textContent).toBe('22');
+    fireEvent.pointerMove(label, { clientX: 300, pointerId: 1 });
+    expect(getByTestId('value').textContent).toBe('100');
+    fireEvent.pointerUp(label, { clientX: 300, pointerId: 1 });
+    expect(commits).toEqual([100]);
+  });
+});

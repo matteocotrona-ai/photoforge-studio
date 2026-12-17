@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { NumberField } from './NumberField';
 
 /** Controlli UI compatti in stile Photoshop. */
 
@@ -6,93 +8,7 @@ export function Label({ children, className = '' }: { children: ReactNode; class
   return <span className={`text-muted whitespace-nowrap ${className}`}>{children}</span>;
 }
 
-/**
- * Campo numerico. Durante la digitazione i valori validi e nel range vengono applicati in anteprima
- * (`onChange`) senza toccare il testo; alla conferma (Invio o perdita del focus) il valore viene
- * limitato a [min, max], il campo mostra il valore reale e `onCommit` registra un solo passo di storia.
- */
-export function NumberField({
-  value,
-  onChange,
-  onCommit,
-  min,
-  max,
-  step = 1,
-  suffix,
-  width = 52,
-  title,
-}: {
-  value: number;
-  onChange: (v: number) => void;
-  onCommit?: (v: number) => void;
-  min?: number;
-  max?: number;
-  step?: number;
-  suffix?: string;
-  width?: number;
-  title?: string;
-}) {
-  const show = (v: number) => String(Math.round(v * 100) / 100);
-  const [draft, setDraft] = useState(show(value));
-  const dirty = useRef(false);
-  /** Valore prima della digitazione: Esc annulla anche l'anteprima già applicata. */
-  const start = useRef(value);
-  useEffect(() => {
-    if (!dirty.current) setDraft(show(value));
-  }, [value]);
-  const parse = (raw: string) => parseFloat(raw.replace(',', '.'));
-  const inRange = (v: number) => (min === undefined || v >= min) && (max === undefined || v <= max);
-  const confirm = (raw: string) => {
-    if (!dirty.current) return;
-    dirty.current = false;
-    let v = parse(raw);
-    if (Number.isNaN(v)) {
-      setDraft(show(value));
-      return;
-    }
-    if (min !== undefined) v = Math.max(min, v);
-    if (max !== undefined) v = Math.min(max, v);
-    setDraft(show(v));
-    if (v !== value) onChange(v);
-    if (v !== start.current) onCommit?.(v);
-  };
-  return (
-    <span className="inline-flex items-center gap-0.5" title={title}>
-      <input
-        type="number"
-        className="bg-input border border-line rounded-[3px] px-1 py-[2px] text-right text-fg"
-        style={{ width }}
-        value={draft}
-        min={min}
-        max={max}
-        step={step}
-        aria-label={title}
-        onChange={(e) => {
-          if (!dirty.current) start.current = value;
-          dirty.current = true;
-          setDraft(e.target.value);
-          const v = parse(e.target.value);
-          if (!Number.isNaN(v) && inRange(v)) onChange(v);
-        }}
-        onBlur={(e) => confirm(e.target.value)}
-        onKeyDown={(e) => {
-          e.stopPropagation();
-          if (e.key === 'Enter') {
-            confirm((e.target as HTMLInputElement).value);
-            (e.target as HTMLInputElement).blur();
-          }
-          if (e.key === 'Escape' && dirty.current) {
-            dirty.current = false;
-            setDraft(show(start.current));
-            if (value !== start.current) onChange(start.current);
-            (e.target as HTMLInputElement).blur();
-          }
-        }}
-      />
-      {suffix && <span className="text-muted">{suffix}</span>}
-    </span>
-  );
-}
+export { NumberField };
 
 /** Slider con etichetta e campo numerico. */
 export function SliderRow({
@@ -183,12 +99,28 @@ export function InlineSlider({
     return () => window.removeEventListener('pointerdown', close);
   }, [open]);
   return (
-    <span ref={ref} className="relative inline-flex items-center gap-1">
-      <Label>{label}:</Label>
-      <NumberField value={Math.round(value * scale * 10) / 10} min={min * scale} max={max * scale} step={step * scale} onChange={(v) => onChange(v / scale)} suffix={suffix} width={46} />
-      <button className="w-4 h-5 text-muted hover:text-fg" onClick={() => setOpen((o) => !o)} title="Mostra cursore">
-        ▾
-      </button>
+    <span ref={ref} className="relative inline-flex items-center">
+      <NumberField
+        label={label}
+        value={Math.round(value * scale * 10) / 10}
+        min={min * scale}
+        max={max * scale}
+        step={step * scale}
+        onChange={(v) => onChange(v / scale)}
+        suffix={suffix}
+        width={40}
+        addon={
+          <button
+            className="ml-0.5 -mr-0.5 h-4 w-3 inline-flex items-center justify-center text-muted hover:text-fg"
+            onClick={() => setOpen((o) => !o)}
+            title={`Cursore ${label.toLowerCase()}`}
+            aria-label={`Mostra il cursore ${label.toLowerCase()}`}
+            aria-expanded={!!open}
+          >
+            <ChevronDown size={11} strokeWidth={2.25} />
+          </button>
+        }
+      />
       {open && (
         <span className="fixed z-50 bg-bar border border-line rounded px-2 py-1 shadow-xl w-40" style={{ left: open.x, top: open.y }}>
           <input type="range" className="w-full" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} />
