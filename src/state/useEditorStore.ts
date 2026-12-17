@@ -4,7 +4,7 @@ import type { CropRect, HistoryEntry, ToolId, ToolSettings, TransformBox } from 
 import type { LocalFolder, Toast, ToastAction, ToastKind } from '../types/workspace';
 import { nextVersion, uid } from '../engine/canvasUtils';
 import { createDocument } from './docFactory';
-import { makeEntry, pushEntry, restoreSnapshot, snapshotDocument } from './historyManager';
+import { makeEntry, pushEntry, restoreSnapshot, setPinnedHistories, snapshotDocument } from './historyManager';
 
 /** Store centrale dell'editor (zustand). */
 
@@ -126,7 +126,8 @@ export interface EditorState {
   undo: () => void;
   redo: () => void;
   jumpHistory: (i: number) => void;
-  loadDocument: (doc: EditorDocument, label: string) => void;
+  /** keepSmartStack: solo editSmartContents apre un documento senza chiudere la modifica in corso */
+  loadDocument: (doc: EditorDocument, label: string, opts?: { keepSmartStack?: boolean }) => void;
   activeLayer: () => Layer | null;
 }
 
@@ -230,8 +231,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   commit: (label) =>
     set((s) => {
       const entry = makeEntry(label, snapshotDocument(s.doc, s.selection, s.activeLayerId));
-      const { entries, index } = pushEntry(s.history, s.historyIndex, entry);
-      return { history: entries, historyIndex: index, historyBrushSource: Math.min(s.historyBrushSource, index) };
+      const { entries, index, dropped } = pushEntry(s.history, s.historyIndex, entry);
+      // la sorgente del Pennello storia segue la sua voce anche quando le più vecchie scorrono via
+      return { history: entries, historyIndex: index, historyBrushSource: Math.max(0, Math.min(s.historyBrushSource, index) - dropped) };
     }),
   undo: () => {
     const s = get();
@@ -258,8 +260,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const active = r.doc.layers.some((l) => l.id === r.activeLayerId) ? r.activeLayerId : (r.doc.layers.at(-1)?.id ?? null);
       return { doc: r.doc, selection: r.selection, activeLayerId: active, historyIndex: i, transform: null, crop: null };
     }),
-  loadDocument: (doc, label) => {
+  loadDocument: (doc, label, opts) => {
     const active = doc.layers.at(-1)?.id ?? null;
+    if (!opts?.keepSmartStack && get().smartStack.length) {
+      setPinnedHistories([]);
+      set({ smartStack: [] });
+    }
     set({
       doc,
       activeLayerId: active,

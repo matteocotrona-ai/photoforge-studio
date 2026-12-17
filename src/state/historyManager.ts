@@ -47,6 +47,7 @@ export function snapshotDocument(doc: EditorDocument, selection: Selection | nul
     width: doc.width,
     height: doc.height,
     colorProfile: doc.colorProfile,
+    softProof: doc.softProof,
     selection,
     activeLayerId,
   };
@@ -77,6 +78,7 @@ export function restoreSnapshot(
     width: snap.width,
     height: snap.height,
     colorProfile: snap.colorProfile as EditorDocument['colorProfile'],
+    softProof: snap.softProof,
     layers,
     groups: (snap.groups as EditorDocument['groups']).map((g) => ({ ...g })),
     artboards: (snap.artboards as EditorDocument['artboards']).map((a) => ({ ...a })),
@@ -101,12 +103,20 @@ export function makeEntry(label: string, snapshot: DocSnapshot): HistoryEntry {
 }
 
 /** Aggiunge una voce troncando il ramo "redo" e limitando a MAX_HISTORY. */
-export function pushEntry(entries: HistoryEntry[], index: number, entry: HistoryEntry): { entries: HistoryEntry[]; index: number } {
+export function pushEntry(
+  entries: HistoryEntry[],
+  index: number,
+  entry: HistoryEntry,
+): { entries: HistoryEntry[]; index: number; dropped: number } {
   const next = entries.slice(0, index + 1);
   next.push(entry);
-  while (next.length > MAX_HISTORY) next.shift();
+  let dropped = 0;
+  while (next.length > MAX_HISTORY) {
+    next.shift();
+    dropped++;
+  }
   gcCanvasStore(next);
-  return { entries: next, index: next.length - 1 };
+  return { entries: next, index: next.length - 1, dropped };
 }
 
 /** Elimina i buffer non più referenziati da nessuna voce della cronologia. */

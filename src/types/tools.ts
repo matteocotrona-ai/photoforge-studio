@@ -118,6 +118,7 @@ export interface DocSnapshot {
   width: number;
   height: number;
   colorProfile: string;
+  softProof: boolean;
   selection: unknown;
   activeLayerId: string | null;
 }

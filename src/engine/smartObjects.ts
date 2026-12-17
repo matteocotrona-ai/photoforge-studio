@@ -96,7 +96,7 @@ export function editSmartContents(id: string): void {
   const stack = [...s.smartStack, frame];
   setPinnedHistories(stack.map((f) => f.history));
   useEditorStore.setState({ smartStack: stack });
-  s.loadDocument(sub, 'Apri contenuto Smart Object');
+  s.loadDocument(sub, 'Apri contenuto Smart Object', { keepSmartStack: true });
   s.toast('info', 'Modifica del contenuto Smart Object: usa "Salva e chiudi" per aggiornare il livello.');
 }
 
