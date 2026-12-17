@@ -6,6 +6,7 @@ import { cloneCanvas, contentBounds, createCanvas, ctx2d } from './canvasUtils';
 import { requestRender } from './canvasEngine';
 import { compositeArtboard } from './compositing';
 import { renderSmartCanvas } from './layerRender';
+import { reanchorMask } from './maskUtils';
 
 /**
  * Smart Object: il livello conserva un buffer sorgente immutabile ad alta risoluzione.
@@ -71,7 +72,10 @@ export function replaceSmartContent(id: string, source: HTMLCanvasElement, label
   const canvas = renderSmartCanvas(smart);
   const cx = layer.x + layer.canvas.width / 2;
   const cy = layer.y + layer.canvas.height / 2;
-  s.updateLayer(id, { smart, canvas, x: Math.round(cx - w / 2), y: Math.round(cy - h / 2) });
+  const x = Math.round(cx - w / 2);
+  const y = Math.round(cy - h / 2);
+  const mask = layer.mask ? reanchorMask(layer.mask, layer, { x, y, w: canvas.width, h: canvas.height }) : null;
+  s.updateLayer(id, { smart, canvas, x, y, mask });
   requestRender(id);
   s.commit(label);
 }

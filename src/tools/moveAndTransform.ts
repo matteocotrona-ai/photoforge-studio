@@ -5,6 +5,7 @@ import { cloneCanvas, createCanvas, ctx2d } from '../engine/canvasUtils';
 import { transformMatrix } from '../engine/compositing';
 import { handlePositions, rectFromPoints, rotatedBounds, rotatePoint, snapAngle, type HandleId } from '../engine/geometry';
 import { renderLayerContent } from '../engine/layerRender';
+import { resampleMask } from '../engine/maskUtils';
 import { selectionForLayer, translateSelection } from '../engine/selection';
 import { createArtboard } from '../state/docFactory';
 import { guardEditable, rasterizeLayer } from '../state/layerActions';
@@ -250,7 +251,7 @@ export function commitTransform(): void {
     if (l.smart) next.smart = { ...l.smart, w: Math.max(1, Math.round(l.smart.w * sx)), h: Math.max(1, Math.round(l.smart.h * sy)) };
     if (l.frame) next.frame = { ...l.frame, w: Math.max(1, Math.round(l.frame.w * sx)), h: Math.max(1, Math.round(l.frame.h * sy)) };
     next.canvas = renderLayerContent(next);
-    next.mask = null;
+    next.mask = l.mask ? resampleMask(l.mask, next.canvas.width, next.canvas.height) : null;
     next.x = Math.round(c.x - next.canvas.width / 2);
     next.y = Math.round(c.y - next.canvas.height / 2);
     return next;
