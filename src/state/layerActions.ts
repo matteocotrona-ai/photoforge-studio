@@ -16,10 +16,11 @@ const TYPE_LABEL: Record<Layer['type'], string> = {
   smart: 'Smart Object',
 };
 
+/** Tavola attiva: quella scelta con lo strumento Tavola, altrimenti quella del livello attivo, altrimenti la prima. */
 export function activeArtboard(): Artboard {
   const s = getState();
-  const layer = s.activeLayer();
-  return s.doc.artboards.find((a) => a.id === layer?.artboardId) ?? s.doc.artboards[0];
+  const abs = s.doc.artboards;
+  return abs.find((a) => a.id === s.activeArtboardId) ?? abs.find((a) => a.id === s.activeLayer()?.artboardId) ?? abs[0];
 }
 
 export function artboardAt(x: number, y: number): Artboard | null {

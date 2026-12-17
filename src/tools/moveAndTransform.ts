@@ -124,6 +124,7 @@ const artboard: ToolHandler = {
       abDrag = { id: hit.id, start: { x: p.x, y: p.y }, ox: hit.x, oy: hit.y, layers: own.map((l) => ({ id: l.id, x: l.x, y: l.y })) };
       const top = own.at(-1);
       if (top) s.setActiveLayer(top.id);
+      useEditorStore.setState({ activeArtboardId: hit.id });
       return;
     }
     abNew = { x: p.x, y: p.y };
@@ -171,7 +172,7 @@ const artboard: ToolHandler = {
     }
     const ab = createArtboard(`Tavola ${s.doc.artboards.length + 1}`, Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h), '#ffffff');
     s.patchDoc({ artboards: [...s.doc.artboards, ab] });
-    useEditorStore.setState({ selection: null });
+    useEditorStore.setState({ selection: null, activeArtboardId: ab.id });
     s.commit('Nuova tavola da disegno');
     s.toast('success', `${ab.name} creata (${ab.width}×${ab.height}).`);
   },

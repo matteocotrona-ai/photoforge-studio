@@ -6,9 +6,15 @@ export function Label({ children, className = '' }: { children: ReactNode; class
   return <span className={`text-muted whitespace-nowrap ${className}`}>{children}</span>;
 }
 
+/**
+ * Campo numerico. Durante la digitazione i valori validi e nel range vengono applicati in anteprima
+ * (`onChange`) senza toccare il testo; alla conferma (Invio o perdita del focus) il valore viene
+ * limitato a [min, max], il campo mostra il valore reale e `onCommit` registra un solo passo di storia.
+ */
 export function NumberField({
   value,
   onChange,
+  onCommit,
   min,
   max,
   step = 1,
@@ -18,6 +24,7 @@ export function NumberField({
 }: {
   value: number;
   onChange: (v: number) => void;
+  onCommit?: (v: number) => void;
   min?: number;
   max?: number;
   step?: number;
@@ -25,17 +32,29 @@ export function NumberField({
   width?: number;
   title?: string;
 }) {
-  const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(Math.round(value * 100) / 100)), [value]);
-  const commit = (raw: string) => {
-    let v = parseFloat(raw.replace(',', '.'));
+  const show = (v: number) => String(Math.round(v * 100) / 100);
+  const [draft, setDraft] = useState(show(value));
+  const dirty = useRef(false);
+  /** Valore prima della digitazione: Esc annulla anche l'anteprima già applicata. */
+  const start = useRef(value);
+  useEffect(() => {
+    if (!dirty.current) setDraft(show(value));
+  }, [value]);
+  const parse = (raw: string) => parseFloat(raw.replace(',', '.'));
+  const inRange = (v: number) => (min === undefined || v >= min) && (max === undefined || v <= max);
+  const confirm = (raw: string) => {
+    if (!dirty.current) return;
+    dirty.current = false;
+    let v = parse(raw);
     if (Number.isNaN(v)) {
-      setDraft(String(value));
+      setDraft(show(value));
       return;
     }
     if (min !== undefined) v = Math.max(min, v);
     if (max !== undefined) v = Math.min(max, v);
-    onChange(v);
+    setDraft(show(v));
+    if (v !== value) onChange(v);
+    if (v !== start.current) onCommit?.(v);
   };
   return (
     <span className="inline-flex items-center gap-0.5" title={title}>
@@ -47,14 +66,27 @@ export function NumberField({
         min={min}
         max={max}
         step={step}
+        aria-label={title}
         onChange={(e) => {
+          if (!dirty.current) start.current = value;
+          dirty.current = true;
           setDraft(e.target.value);
-          if (e.target.value !== '' && !Number.isNaN(parseFloat(e.target.value))) commit(e.target.value);
+          const v = parse(e.target.value);
+          if (!Number.isNaN(v) && inRange(v)) onChange(v);
         }}
-        onBlur={(e) => commit(e.target.value)}
+        onBlur={(e) => confirm(e.target.value)}
         onKeyDown={(e) => {
           e.stopPropagation();
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+          if (e.key === 'Enter') {
+            confirm((e.target as HTMLInputElement).value);
+            (e.target as HTMLInputElement).blur();
+          }
+          if (e.key === 'Escape' && dirty.current) {
+            dirty.current = false;
+            setDraft(show(start.current));
+            if (value !== start.current) onChange(start.current);
+            (e.target as HTMLInputElement).blur();
+          }
         }}
       />
       {suffix && <span className="text-muted">{suffix}</span>}
@@ -93,10 +125,8 @@ export function SliderRow({
           step={step}
           suffix={suffix}
           width={50}
-          onChange={(v) => {
-            onChange(v);
-            onCommit?.();
-          }}
+          onChange={onChange}
+          onCommit={() => onCommit?.()}
         />
       </div>
       <input

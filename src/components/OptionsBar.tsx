@@ -2,18 +2,9 @@ import { Eraser as EraserIcon } from 'lucide-react';
 import { useEditorStore } from '../state/useEditorStore';
 import { toolMeta } from '../tools/toolRegistry';
 import { TOOL_ICONS } from './LeftToolbar';
-import {
-  ArtboardOptions,
-  CropOptions,
-  FrameOptions,
-  MeasureOptions,
-  MoveOptions,
-  ShapeOptions,
-  SliceOptions,
-  TextOptions,
-  TransformOptions,
-  ViewOptions,
-} from './options/MiscOptions';
+import { ArtboardOptions } from './options/ArtboardOptions';
+import { CropOptions, MeasureOptions, MoveOptions, SliceOptions, TransformOptions, ViewOptions } from './options/MiscOptions';
+import { FrameOptions, ShapeOptions, TextOptions } from './options/VectorOptions';
 import { BrushOptions, GradientOptions, PencilOptions, RetouchOptions, SelectionOptions, ToleranceOptions } from './options/PaintOptions';
 import { Divider } from './ui/Controls';
 

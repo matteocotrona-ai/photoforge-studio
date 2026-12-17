@@ -68,6 +68,8 @@ export interface EditorState {
   doc: EditorDocument;
   activeLayerId: string | null;
   activeGroupId: string | null;
+  /** Tavola scelta con lo strumento Tavola; segue anche il livello attivo. */
+  activeArtboardId: string | null;
   activePathId: string | null;
   tool: ToolId;
   settings: ToolSettings;
@@ -143,6 +145,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   doc: firstDoc,
   activeLayerId: firstDoc.layers[0].id,
   activeGroupId: null,
+  activeArtboardId: null,
   activePathId: null,
   tool: 'brush',
   settings: { ...DEFAULT_SETTINGS },
@@ -223,7 +226,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })),
   touchLayer: (id) =>
     set((s) => ({ doc: { ...s.doc, layers: s.doc.layers.map((l) => (l.id === id ? { ...l, version: nextVersion() } : l)) } })),
-  setActiveLayer: (id) => set({ activeLayerId: id, activeGroupId: null }),
+  setActiveLayer: (id) =>
+    set((st) => ({
+      activeLayerId: id,
+      activeGroupId: null,
+      activeArtboardId: st.doc.layers.find((l) => l.id === id)?.artboardId ?? st.activeArtboardId,
+    })),
   setActiveGroup: (id) => set({ activeGroupId: id }),
   setSelection: (sel) => {
     set({ selection: sel });
@@ -273,6 +281,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       doc,
       activeLayerId: active,
       activeGroupId: null,
+      activeArtboardId: null,
       activePathId: null,
       selection: null,
       transform: null,
