@@ -2,7 +2,8 @@ import type { Artboard, EditorDocument, Layer, LayerGroup, PathData } from '../t
 import type { SliceRect } from '../types/tools';
 import { createArtboard } from '../state/docFactory';
 import { DEFAULT_FILTERS } from '../types/document';
-import { createCanvas, ctx2d, downloadBlob, loadImage, nextVersion, uid } from '../engine/canvasUtils';
+import { createCanvas, ctx2d, loadImage, nextVersion, uid } from '../engine/canvasUtils';
+import { downloadBlob } from './download';
 import { renderLayerContent } from '../engine/layerRender';
 import { getState } from '../state/useEditorStore';
 import { sanitizeName } from './imageIO';
@@ -77,7 +78,7 @@ export async function saveProject(): Promise<void> {
     const blob = await projectBlob();
     const res = await saveBlobWithPicker(blob, name, 'Progetto PhotoForge', { 'application/json': ['.json'] });
     if (res === 'cancelled') return;
-    if (res === 'unsupported') downloadBlob(blob, name);
+    if (res === 'unsupported' && !(await downloadBlob(blob, name))) return;
     s.toast('success', `Progetto salvato: ${name}`);
   } catch (e) {
     s.toast('error', `Salvataggio non riuscito: ${e instanceof Error ? e.message : String(e)}. Il lavoro è ancora aperto: riprova o esporta come PSD.`);

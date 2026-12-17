@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Copy, Download } from 'lucide-react';
 import type { PsBridgeOptions, PsScriptKind } from '../../types/workspace';
-import { downloadBlob } from '../../engine/canvasUtils';
+import { downloadBlob } from '../../io/download';
 import { sanitizeName } from '../../io/imageIO';
 import { generatePreset, generatePsScript } from '../../io/photoshopBridge';
 import { getState, useEditorStore } from '../../state/useEditorStore';
@@ -29,6 +29,11 @@ export function PhotoshopExportModal() {
   const script = useMemo(() => generatePsScript(o, doc, filters), [o, doc, filters]);
   const kind = KINDS.find((k) => k.value === o.kind)!;
   const fileName = `photoforge-${o.kind === 'rebuild-document' ? sanitizeName(doc.name) : o.kind}.jsx`;
+  const save = (blob: Blob, name: string, done: string) =>
+    downloadBlob(blob, name).then(
+      (saved) => saved && getState().toast('success', done),
+      (e: unknown) => getState().toast('error', `${name} non scaricato: ${e instanceof Error ? e.message : String(e)}.`),
+    );
   const copy = () =>
     navigator.clipboard
       .writeText(script)
@@ -55,10 +60,7 @@ export function PhotoshopExportModal() {
         <>
           <span className="mr-auto self-center text-muted text-[11px]">In Photoshop: File › Script › Sfoglia… e scegli il file .jsx</span>
           <Button
-            onClick={() => {
-              downloadBlob(new Blob([generatePreset(o, filters)], { type: 'application/json' }), 'photoforge-preset.json');
-              getState().toast('success', 'Preset scaricato: vale anche per npm run batch -- --preset.');
-            }}
+            onClick={() => void save(new Blob([generatePreset(o, filters)], { type: 'application/json' }), 'photoforge-preset.json', 'Preset scaricato: vale anche per npm run batch -- --preset.')}
           >
             Scarica preset
           </Button>
@@ -67,10 +69,7 @@ export function PhotoshopExportModal() {
           </Button>
           <Button
             variant="primary"
-            onClick={() => {
-              downloadBlob(new Blob([script], { type: 'text/plain' }), fileName);
-              getState().toast('success', `Scaricato ${fileName}.`);
-            }}
+            onClick={() => void save(new Blob([script], { type: 'text/plain' }), fileName, `Scaricato ${fileName}.`)}
           >
             <Download size={12} /> Scarica .jsx
           </Button>

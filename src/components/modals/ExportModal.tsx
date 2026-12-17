@@ -30,6 +30,7 @@ export function ExportModal() {
     setBusy(true);
     try {
       const n = await exportDocument(opts);
+      if (opts.format !== 'psd' && n === 0) return; // salvataggio rifiutato: la finestra resta aperta
       if (opts.format !== 'psd') getState().toast('success', n === 1 ? 'Esportato 1 file.' : `Esportati ${n} file.`);
       close();
     } catch (e) {

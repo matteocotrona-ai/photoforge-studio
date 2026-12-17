@@ -1,7 +1,8 @@
 import { readPsd, writePsd, type Layer as PsdLayer, type Psd, type BlendMode as PsdBlend } from 'ag-psd';
 import type { Artboard, EditorDocument, Layer, LayerGroup } from '../types/document';
 import type { BlendMode } from '../types/tools';
-import { cloneCanvas, createCanvas, ctx2d, downloadBlob, hexToRgb, rgbToHex, uid } from '../engine/canvasUtils';
+import { cloneCanvas, createCanvas, ctx2d, hexToRgb, rgbToHex, uid } from '../engine/canvasUtils';
+import { downloadBlob } from './download';
 import { compositeWorld } from '../engine/compositing';
 import { applyFilters, isDefaultFilters } from '../engine/filters';
 import { bakeRotation, renderLayerContent } from '../engine/layerRender';
@@ -285,6 +286,6 @@ export async function exportPsd(): Promise<void> {
   const name = `${sanitizeName(s.doc.name)}.psd`;
   const res = await saveBlobWithPicker(blob, name, 'Documento Photoshop', { 'image/vnd.adobe.photoshop': ['.psd'] });
   if (res === 'cancelled') return;
-  if (res === 'unsupported') downloadBlob(blob, name);
+  if (res === 'unsupported' && !(await downloadBlob(blob, name))) return;
   s.toast('success', `Esportato ${name} (${s.doc.layers.length} livelli).`);
 }

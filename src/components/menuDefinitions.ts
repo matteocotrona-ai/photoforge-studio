@@ -28,7 +28,7 @@ function run(task: () => Promise<unknown>): void {
 }
 
 async function quickExportPng(): Promise<void> {
-  await exportDocument({ format: 'png', quality: 1, scale: 1, applyProof: false, target: 'artboard' });
+  if (!(await exportDocument({ format: 'png', quality: 1, scale: 1, applyProof: false, target: 'artboard' }))) return;
   s().toast('success', `Esportato ${sanitizeName(s().doc.name)}.png.`);
 }
 

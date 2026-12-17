@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
+  // percorsi relativi: la build funziona anche servita da una sottocartella (es. la pagina pubblicata)
+  base: './',
   plugins: [react(), tailwindcss()],
   server: { port: 5173, open: false },
   optimizeDeps: {

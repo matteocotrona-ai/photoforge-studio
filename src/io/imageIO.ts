@@ -1,7 +1,8 @@
 import type { Artboard } from '../types/document';
 import type { ExportOptions } from '../types/workspace';
 import { requestRender } from '../engine/canvasEngine';
-import { blobToCanvas, canvasToBlob, createCanvas, ctx2d, downloadBlob } from '../engine/canvasUtils';
+import { blobToCanvas, canvasToBlob, createCanvas, ctx2d } from '../engine/canvasUtils';
+import { downloadBlob } from './download';
 import { proofCanvas, profileContext } from '../engine/colorManagement';
 import { compositeArtboard, compositeWorld } from '../engine/compositing';
 import { worldBounds } from '../engine/selection';
@@ -184,12 +185,13 @@ export async function exportDocument(opts: ExportOptions): Promise<number> {
   } else {
     jobs.push({ name: base, canvas: renderForExport(activeArtboard(), opts) });
   }
+  let saved = 0;
   for (const j of jobs) {
     const blob = await canvasToBlob(j.canvas, mime, opts.quality);
     if (blob.type !== mime) s.toast('warning', `Il browser non supporta ${opts.format.toUpperCase()}: salvato come ${blob.type}.`);
-    downloadBlob(blob, `${j.name}.${opts.format}`);
+    if (await downloadBlob(blob, `${j.name}.${opts.format}`)) saved++;
   }
-  return jobs.length;
+  return saved;
 }
 
 /** Incolla un'immagine dagli appunti di sistema come nuovo livello. */

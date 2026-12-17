@@ -140,17 +140,6 @@ export function contentBounds(c: HTMLCanvasElement): { x: number; y: number; w: 
   return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
 }
 
-export function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
 export function yieldToUI(): Promise<void> {
   return new Promise((r) => setTimeout(r, 0));
 }

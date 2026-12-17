@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Download, Play } from 'lucide-react';
 import type { BatchAction, BatchJob, LocalFileEntry, LocalFolder } from '../../types/workspace';
-import { downloadBlob, uid } from '../../engine/canvasUtils';
+import { uid } from '../../engine/canvasUtils';
+import { downloadBlob } from '../../io/download';
 import { BATCH_LABELS, batchPresetJson, OUTPUT_DIR, runBatch } from '../../io/batchRunner';
 import { getState, useEditorStore } from '../../state/useEditorStore';
 import { Button, Label, NumberField, Select, SliderRow } from '../ui/Controls';
@@ -34,8 +35,10 @@ export function BatchSection({ folder, entries }: { folder: LocalFolder; entries
   const exportPreset = () => {
     const s = getState();
     const json = batchPresetJson(cfg, s.activeLayer()?.filters ?? null);
-    downloadBlob(new Blob([json], { type: 'application/json' }), 'photoforge-preset.json');
-    s.toast('success', 'Preset esportato: usalo con npm run batch -- --preset photoforge-preset.json');
+    downloadBlob(new Blob([json], { type: 'application/json' }), 'photoforge-preset.json').then(
+      (saved) => saved && s.toast('success', 'Preset esportato: usalo con npm run batch -- --preset photoforge-preset.json'),
+      (e: unknown) => s.toast('error', `Preset non esportato: ${e instanceof Error ? e.message : String(e)}.`),
+    );
   };
   const pct = job && job.total ? Math.round((job.done / job.total) * 100) : 0;
   return (

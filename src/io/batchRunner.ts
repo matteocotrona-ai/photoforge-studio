@@ -2,7 +2,8 @@ import type { LayerFilters } from '../types/document';
 import { DEFAULT_FILTERS } from '../types/document';
 import type { BatchAction, BatchJob, LocalFileEntry, LocalFolder } from '../types/workspace';
 import { removeBackground } from '../engine/backgroundRemoval';
-import { canvasToBlob, createCanvas, ctx2d, downloadBlob, yieldToUI } from '../engine/canvasUtils';
+import { canvasToBlob, createCanvas, ctx2d, yieldToUI } from '../engine/canvasUtils';
+import { downloadBlob } from './download';
 import { proofCanvas } from '../engine/colorManagement';
 import { applyFilters } from '../engine/filters';
 import { maskToCanvas } from '../engine/floodFill';
@@ -119,7 +120,7 @@ export async function runBatch(job: BatchJob, ctx: BatchContext): Promise<BatchJ
       // senza cartella scrivibile tutti i file finiscono nei Download: i nomi devono essere unici globalmente
       const name = uniqueName(used, canWrite ? sub : '', `${sanitizeName(entry.name)}${j.suffix}`, j.format);
       if (canWrite) await writeToFolder(ctx.folder, sub, name, blob);
-      else downloadBlob(blob, name);
+      else if (!(await downloadBlob(blob, name))) throw new Error('salvataggio annullato');
       j = { ...j, done: j.done + 1, log: [...j.log, `OK ${entry.path} → ${canWrite ? `${sub}/` : ''}${name}`] };
     } catch (e) {
       j = { ...j, done: j.done + 1, failed: j.failed + 1, log: [...j.log, `ERRORE ${entry.name}: ${e instanceof Error ? e.message : String(e)}`] };
