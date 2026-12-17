@@ -4,6 +4,7 @@ import { createCanvas, ctx2d, rgbToHex } from '../engine/canvasUtils';
 import { floodFillMask, maskToCanvas } from '../engine/floodFill';
 import { clipToSelection, worldBounds } from '../engine/selection';
 import { guardPaintable } from '../state/layerActions';
+import { editsMask } from '../state/maskActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
 import { overlay } from './toolState';
 import { finishEdit, maskPaintColor, paintTarget, toLocal, type ToolHandler } from './toolUtils';
@@ -17,7 +18,7 @@ const bucket: ToolHandler = {
     const s = getState();
     const target = paintTarget(layer);
     let maskCanvas: HTMLCanvasElement;
-    if (s.settings.sampleAllLayers && !layer.editingMask) {
+    if (s.settings.sampleAllLayers && !editsMask(layer)) {
       const comp = getComposite();
       const img = ctx2d(comp).getImageData(0, 0, comp.width, comp.height);
       const b = worldBounds(s.doc);
@@ -36,7 +37,7 @@ const bucket: ToolHandler = {
     }
     const fill = createCanvas(target.width, target.height);
     const fctx = ctx2d(fill);
-    fctx.fillStyle = layer.editingMask ? '#ffffff' : s.fg;
+    fctx.fillStyle = editsMask(layer) ? '#ffffff' : s.fg;
     fctx.fillRect(0, 0, fill.width, fill.height);
     fctx.globalCompositeOperation = 'destination-in';
     fctx.drawImage(maskCanvas, 0, 0);
@@ -44,7 +45,7 @@ const bucket: ToolHandler = {
     const ctx = ctx2d(target);
     ctx.save();
     ctx.globalAlpha = s.settings.opacity;
-    if (layer.editingMask && maskPaintColor(s.fg).erase) ctx.globalCompositeOperation = 'destination-out';
+    if (editsMask(layer) && maskPaintColor(s.fg).erase) ctx.globalCompositeOperation = 'destination-out';
     ctx.drawImage(fill, 0, 0);
     ctx.restore();
     finishEdit(layer, 'Secchiello');
@@ -90,8 +91,8 @@ const gradient: ToolHandler = {
       s.settings.gradientKind === 'linear'
         ? tctx.createLinearGradient(a.x, a.y, b.x, b.y)
         : tctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, Math.hypot(b.x - a.x, b.y - a.y));
-    const c1 = layer.editingMask ? '#ffffff' : s.fg;
-    const c2 = layer.editingMask ? '#000000' : s.bg;
+    const c1 = editsMask(layer) ? '#ffffff' : s.fg;
+    const c2 = editsMask(layer) ? '#000000' : s.bg;
     grad.addColorStop(0, s.settings.gradientReverse ? c2 : c1);
     grad.addColorStop(1, s.settings.gradientReverse ? c1 : c2);
     tctx.fillStyle = grad;
@@ -100,7 +101,7 @@ const gradient: ToolHandler = {
     const ctx = ctx2d(target);
     ctx.save();
     ctx.globalAlpha = s.settings.opacity;
-    if (layer.editingMask) {
+    if (editsMask(layer)) {
       // sulla maschera la sfumatura definisce direttamente la visibilità (luminanza -> alpha)
       const img = tctx.getImageData(0, 0, tmp.width, tmp.height);
       for (let i = 0; i < img.data.length; i += 4) {

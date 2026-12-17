@@ -1,3 +1,4 @@
+import type { Layer } from '../types/document';
 import { requestRender } from '../engine/canvasEngine';
 import { cloneCanvas, contentBounds, createCanvas, ctx2d } from '../engine/canvasUtils';
 import { flattenPath, pathToPath2D } from '../engine/geometry';
@@ -14,6 +15,7 @@ import {
 } from '../engine/selection';
 import { createRasterLayer } from './docFactory';
 import { activeArtboard, guardPaintable, insertLayer } from './layerActions';
+import { editsMask, inkFor } from './maskActions';
 import { getState, useEditorStore } from './useEditorStore';
 
 /** Menu Modifica / Selezione / Tracciato: appunti, cancella, riempi, selezioni, conversioni tracciati. */
@@ -100,7 +102,7 @@ export function doDeleteSelection(label = 'Cancella'): void {
   const s = getState();
   const l = guardPaintable();
   if (!l) return;
-  const ctx = ctx2d(l.editingMask && l.mask ? l.mask : l.canvas);
+  const ctx = ctx2d(targetOf(l));
   if (s.selection) {
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
@@ -136,18 +138,29 @@ export function doPaste(): void {
   insertLayer(layer, s.activeLayerId, 'Incolla');
 }
 
+/** Bersaglio delle modifiche: la maschera se in modifica maschera, altrimenti i pixel. */
+function targetOf(l: Layer): HTMLCanvasElement {
+  return editsMask(l) ? (l.mask as HTMLCanvasElement) : l.canvas;
+}
+
 /** Riempie la selezione (o tutto il livello) con il colore di primo piano. */
 export function doFill(useBackground = false): void {
   const s = getState();
   const l = guardPaintable();
   if (!l) return;
-  const target = l.editingMask && l.mask ? l.mask : l.canvas;
+  const target = targetOf(l);
+  const ink = inkFor(l, useBackground ? s.bg : s.fg);
   const tmp = createCanvas(target.width, target.height);
   const tctx = ctx2d(tmp);
-  tctx.fillStyle = l.editingMask ? '#ffffff' : useBackground ? s.bg : s.fg;
+  tctx.fillStyle = ink.color;
   tctx.fillRect(0, 0, tmp.width, tmp.height);
   clipToSelection(tmp, s.selection, l);
-  ctx2d(target).drawImage(tmp, 0, 0);
+  const ctx = ctx2d(target);
+  ctx.save();
+  ctx.globalCompositeOperation = ink.gco;
+  ctx.globalAlpha = ink.alpha;
+  ctx.drawImage(tmp, 0, 0);
+  ctx.restore();
   s.touchLayer(l.id);
   requestRender(l.id);
   s.commit('Riempi');
@@ -160,10 +173,13 @@ export function doStrokeSelection(width: number): void {
     if (!s.selection) s.toast('info', 'Crea una selezione da traccia.');
     return;
   }
-  const ctx = ctx2d(l.canvas);
+  const ink = inkFor(l, s.fg);
+  const ctx = ctx2d(targetOf(l));
   ctx.save();
   ctx.translate(-l.x, -l.y);
-  ctx.strokeStyle = s.fg;
+  ctx.globalCompositeOperation = ink.gco;
+  ctx.globalAlpha = ink.alpha;
+  ctx.strokeStyle = ink.color;
   ctx.lineWidth = width;
   ctx.stroke(s.selection.edges);
   ctx.restore();
@@ -190,11 +206,13 @@ export function fillPath(id: string): void {
   const path = s.doc.paths.find((p) => p.id === id);
   const l = guardPaintable();
   if (!path || !l) return;
-  const ctx = ctx2d(l.canvas);
+  const ink = inkFor(l, s.fg);
+  const ctx = ctx2d(targetOf(l));
   ctx.save();
   ctx.translate(-l.x, -l.y);
-  ctx.fillStyle = s.fg;
-  ctx.globalAlpha = s.settings.opacity;
+  ctx.globalCompositeOperation = ink.gco;
+  ctx.fillStyle = ink.color;
+  ctx.globalAlpha = s.settings.opacity * ink.alpha;
   ctx.fill(pathToPath2D({ ...path, closed: true }));
   ctx.restore();
   s.touchLayer(l.id);
@@ -209,11 +227,13 @@ export function strokePath(id: string): void {
   const l = guardPaintable();
   if (!path || !l) return;
   const pts = flattenPath(path, 48);
-  const tip = getTip(s.settings.brushSize, s.settings.hardness, s.fg);
-  const ctx = ctx2d(l.canvas);
+  const ink = inkFor(l, s.fg);
+  const tip = getTip(s.settings.brushSize, s.settings.hardness, ink.color);
+  const ctx = ctx2d(targetOf(l));
   const spacing = Math.max(1, s.settings.brushSize * 0.1);
   ctx.save();
-  ctx.globalAlpha = s.settings.flow * s.settings.opacity;
+  ctx.globalCompositeOperation = ink.gco;
+  ctx.globalAlpha = s.settings.flow * s.settings.opacity * ink.alpha;
   let acc = 0;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1];

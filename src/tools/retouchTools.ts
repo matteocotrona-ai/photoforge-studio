@@ -6,10 +6,10 @@ import { ctx2d } from '../engine/canvasUtils';
 import { contentAwareFill } from '../engine/contentAwareFill';
 import { blurDab, burnFn, dodgeFn, healBlend, pixelDab, spongeFn } from '../engine/retouchEngine';
 import { buildSelection, polygonMask, selectionAlphaAt, selectionForLayer, selectionMaskArray } from '../engine/selection';
-import { guardPaintable } from '../state/layerActions';
+import { guardPaintable, guardPixels } from '../state/layerActions';
 import { getState } from '../state/useEditorStore';
 import { overlay } from './toolState';
-import { finishEdit, liveUpdate, toLocal, type ToolHandler, type ToolPointer } from './toolUtils';
+import { finishEdit, liveUpdate, paintTarget, toLocal, type ToolHandler, type ToolPointer } from './toolUtils';
 
 /** Pennello correttivo / Cerotto (J), Timbro clone (S), Sfoca (R), Scherma / Brucia / Spugna (O). */
 
@@ -30,7 +30,7 @@ function cloneTool(heal: boolean): ToolHandler {
   return {
     down: (p) => {
       if (p.alt) return setSource(p);
-      layer = guardPaintable();
+      layer = guardPixels();
       if (!layer) return;
       const s = getState();
       const st = s.settings;
@@ -115,21 +115,21 @@ function stampClone(pts: Point[], heal: boolean): void {
 }
 
 /** Strumenti "a dab" che modificano direttamente i pixel (sfoca, scherma, brucia, spugna). */
-function dabTool(label: string, apply: (target: HTMLCanvasElement, q: Point) => void): ToolHandler {
+function dabTool(label: string, apply: (target: HTMLCanvasElement, q: Point) => void, worksOnMask = false): ToolHandler {
   return {
     down: (p) => {
-      layer = guardPaintable();
+      layer = worksOnMask ? guardPaintable() : guardPixels();
       if (!layer) return;
       const s = getState();
       selLocal = s.selection ? selectionForLayer(s.selection, layer) : null;
       path = new StrokePath(Math.max(1, s.settings.brushSize * 0.2), s.settings.smoothing * 0.5);
-      for (const q of path.add(toLocal(layer, p))) apply(layer.canvas, q);
+      for (const q of path.add(toLocal(layer, p))) apply(paintTarget(layer), q);
       liveUpdate(layer);
     },
     move: (p) => {
       overlay.brushPos = { x: p.x, y: p.y };
       if (!layer || !path) return;
-      for (const q of path.add(toLocal(layer, p))) apply(layer.canvas, q);
+      for (const q of path.add(toLocal(layer, p))) apply(paintTarget(layer), q);
       liveUpdate(layer);
     },
     up: () => {
@@ -150,7 +150,7 @@ const patch: ToolHandler = {
   down: (p) => {
     const s = getState();
     if (s.selection && selectionAlphaAt(s.selection, p.x, p.y) > 0) {
-      layer = guardPaintable();
+      layer = guardPixels();
       if (!layer) return;
       patchStart = { x: p.x, y: p.y };
       overlay.patchDelta = { x: 0, y: 0 };
@@ -193,7 +193,7 @@ export const retouchHandlers: Partial<Record<ToolId, ToolHandler>> = {
   'clone-stamp': cloneTool(false),
   healing: cloneTool(true),
   patch,
-  'blur-tool': dabTool('Sfoca', (t, q) => blurDab(t, q.x, q.y, st().brushSize, st().hardness, st().strength, selLocal)),
+  'blur-tool': dabTool('Sfoca', (t, q) => blurDab(t, q.x, q.y, st().brushSize, st().hardness, st().strength, selLocal), true),
   dodge: dabTool('Scherma', (t, q) => pixelDab(t, q.x, q.y, st().brushSize, st().hardness, 1, selLocal, dodgeFn(st().exposure, st().toneRange))),
   burn: dabTool('Brucia', (t, q) => pixelDab(t, q.x, q.y, st().brushSize, st().hardness, 1, selLocal, burnFn(st().exposure, st().toneRange))),
   sponge: dabTool('Spugna', (t, q) =>

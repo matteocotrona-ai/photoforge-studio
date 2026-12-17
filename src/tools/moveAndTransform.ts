@@ -9,6 +9,7 @@ import { resampleMask } from '../engine/maskUtils';
 import { selectionForLayer, translateSelection } from '../engine/selection';
 import { createArtboard } from '../state/docFactory';
 import { guardEditable, rasterizeLayer } from '../state/layerActions';
+import { editsMask } from '../state/maskActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
 import { overlay } from './toolState';
 import { layerAt, type ToolHandler } from './toolUtils';
@@ -39,7 +40,7 @@ const move: ToolHandler = {
     moveStart = { x: p.x, y: p.y };
     const sel = getState().selection;
     const single = layers.length === 1 ? layers[0] : null;
-    if (sel && single && single.type === 'raster' && !single.editingMask) {
+    if (sel && single && single.type === 'raster' && !editsMask(single)) {
       const piece = cloneCanvas(single.canvas);
       const pctx = ctx2d(piece);
       pctx.globalCompositeOperation = 'destination-in';

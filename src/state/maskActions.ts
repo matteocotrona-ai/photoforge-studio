@@ -1,9 +1,26 @@
+import type { Layer } from '../types/document';
 import { createCanvas, ctx2d } from '../engine/canvasUtils';
 import { requestRender } from '../engine/canvasEngine';
 import { rasterizeLayer } from './layerActions';
 import { getState } from './useEditorStore';
 
 /** Maschere di livello: creazione (anche da selezione), applicazione, inversione, eliminazione. */
+
+/** Il livello è in modifica maschera e la maschera esiste davvero. */
+export function editsMask(layer: Layer): boolean {
+  return layer.editingMask && !!layer.mask;
+}
+
+/**
+ * "Inchiostro" per disegnare sul bersaglio corrente: sui pixel il colore dato;
+ * sulla maschera bianco che rivela oppure cancellazione che nasconde (in base alla luminanza).
+ */
+export function inkFor(layer: Layer, color: string): { color: string; gco: GlobalCompositeOperation; alpha: number } {
+  if (!editsMask(layer)) return { color, gco: 'source-over', alpha: 1 };
+  const n = parseInt(color.replace('#', '').slice(0, 6), 16);
+  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum >= 0.5 ? { color: '#ffffff', gco: 'source-over', alpha: lum } : { color: '#ffffff', gco: 'destination-out', alpha: 1 - lum };
+}
 
 /** Aggiunge una maschera di livello (dalla selezione se presente). */
 export function addMask(id: string, fromSelection = true): void {

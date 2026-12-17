@@ -1,6 +1,7 @@
 import type { Layer } from '../types/document';
 import type { Point } from '../types/tools';
 import { requestRender } from '../engine/canvasEngine';
+import { editsMask } from '../state/maskActions';
 import { getState } from '../state/useEditorStore';
 
 /** Informazioni sul puntatore passate agli strumenti. */
@@ -35,7 +36,7 @@ export function toLocal(layer: Layer, p: Point): Point {
 
 /** Canvas bersaglio del pennello: maschera se in modifica maschera, altrimenti pixel. */
 export function paintTarget(layer: Layer): HTMLCanvasElement {
-  return layer.editingMask && layer.mask ? layer.mask : layer.canvas;
+  return editsMask(layer) ? (layer.mask as HTMLCanvasElement) : layer.canvas;
 }
 
 /** Aggiorna l'anteprima dal vivo durante un tratto (senza toccare lo stato React). */

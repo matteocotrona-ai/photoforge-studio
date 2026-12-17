@@ -64,6 +64,27 @@ export function guardPaintable(): Layer | null {
   return layer;
 }
 
+/** Come guardPaintable, per strumenti che lavorano sul colore dei pixel: esclude la modifica maschera. */
+export function guardPixels(): Layer | null {
+  const layer = guardPaintable();
+  if (!layer) return null;
+  if (layer.editingMask && layer.mask) {
+    getState().toast('warning', 'Questo strumento modifica i pixel: esci dalla modifica della maschera.', {
+      label: 'Modifica pixel',
+      run: () => getState().updateLayer(layer.id, { editingMask: false }),
+    });
+    return null;
+  }
+  if (layer.type !== 'raster') {
+    getState().toast('warning', `Il livello ${TYPE_LABEL[layer.type]} deve essere rasterizzato prima di essere modificato con questo strumento.`, {
+      label: 'Rasterizza',
+      run: () => rasterizeLayer(layer.id),
+    });
+    return null;
+  }
+  return layer;
+}
+
 /** Verifica solo blocco/visibilità (strumenti che lavorano su qualunque tipo). */
 export function guardEditable(layer: Layer | null): Layer | null {
   const s = getState();

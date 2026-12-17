@@ -5,7 +5,8 @@ import { ctx2d, hexToRgb, rgbToHex } from '../engine/canvasUtils';
 import { floodFillMask } from '../engine/floodFill';
 import { selectionMaskArray } from '../engine/selection';
 import { snapshotLayerCanvas } from '../state/historyManager';
-import { guardPaintable } from '../state/layerActions';
+import { guardPaintable, guardPixels } from '../state/layerActions';
+import { editsMask } from '../state/maskActions';
 import { getState } from '../state/useEditorStore';
 import { overlay } from './toolState';
 import { finishEdit, liveUpdate, maskPaintColor, paintTarget, toLocal, type ToolHandler, type ToolPointer } from './toolUtils';
@@ -18,16 +19,17 @@ let path: StrokePath | null = null;
 let lastPt: { x: number; y: number } | null = null;
 
 function startSession(p: ToolPointer, mode: 'paint' | 'erase' | 'replace'): boolean {
-  layer = guardPaintable();
+  // il Pennello storia ripristina pixel: non ha senso sulla maschera
+  layer = mode === 'replace' ? guardPixels() : guardPaintable();
   if (!layer) return false;
   const s = getState();
   const st = s.settings;
   let effMode = mode;
   const target = paintTarget(layer);
-  if (layer.editingMask && layer.mask && mode === 'paint') {
+  if (editsMask(layer) && mode === 'paint') {
     effMode = maskPaintColor(s.fg).erase ? 'erase' : 'paint';
   }
-  if (layer.editingMask && layer.mask && mode === 'erase') effMode = 'paint';
+  if (editsMask(layer) && mode === 'erase') effMode = 'paint';
   let source: HTMLCanvasElement | undefined;
   let sourceOffset: { x: number; y: number } | undefined;
   if (mode === 'replace') {
@@ -45,7 +47,7 @@ function startSession(p: ToolPointer, mode: 'paint' | 'erase' | 'replace'): bool
     layer,
     target,
     mode: effMode,
-    opacity: st.opacity * (layer.editingMask ? maskPaintColor(s.fg).alpha || 1 : 1),
+    opacity: st.opacity * (editsMask(layer) ? maskPaintColor(s.fg).alpha || 1 : 1),
     selection: s.selection,
     source,
     sourceOffset,
@@ -59,7 +61,7 @@ function stamp(pts: { x: number; y: number }[], pressure: number): void {
   if (!session || !layer) return;
   const s = getState();
   const st = s.settings;
-  const color = layer.editingMask ? '#ffffff' : s.fg;
+  const color = editsMask(layer) ? '#ffffff' : s.fg;
   const size = Math.max(1, st.brushSize * (pressure > 0 && pressure !== 0.5 ? 0.3 + pressure * 0.7 : 1));
   for (const q of pts) session.dab(q.x, q.y, size, st.hardness, color, st.flow);
   if (pts.length) {
@@ -106,7 +108,7 @@ const pencil: ToolHandler = {
     if (!layer) return;
     const s = getState();
     const target = paintTarget(layer);
-    const erase = layer.editingMask && maskPaintColor(s.fg).erase;
+    const erase = editsMask(layer) && maskPaintColor(s.fg).erase;
     pencilSession = new StrokeSession({ layer, target, mode: erase ? 'erase' : 'paint', opacity: s.settings.opacity, selection: s.selection });
     const l = toLocal(layer, p);
     lastPt = { x: Math.floor(l.x), y: Math.floor(l.y) };
@@ -168,7 +170,7 @@ function drawPencil(pts: { x: number; y: number }[]): void {
   const s = getState();
   const bctx = ctx2d(pencilSession.buffer);
   bctx.globalAlpha = 1;
-  bctx.fillStyle = layer.editingMask ? '#ffffff' : s.fg;
+  bctx.fillStyle = editsMask(layer) ? '#ffffff' : s.fg;
   for (const q of pts) pencilPixel(bctx, q.x + 0.5, q.y + 0.5, s.settings.brushSize);
   pencilSession.composite();
   liveUpdate(layer);
@@ -178,7 +180,7 @@ function drawPencil(pts: { x: number; y: number }[]): void {
 let reservoir: [number, number, number] = [0, 0, 0];
 const mixer: ToolHandler = {
   down: (p) => {
-    layer = guardPaintable();
+    layer = guardPixels();
     if (!layer) return;
     const s = getState();
     reservoir = hexToRgb(s.fg);
@@ -247,7 +249,7 @@ const mixer: ToolHandler = {
 /** Gomma magica: rende trasparente l'area di colore simile (flood fill con tolleranza). */
 const magicEraser: ToolHandler = {
   down: (p) => {
-    const l = guardPaintable();
+    const l = guardPixels();
     if (!l) return;
     const s = getState();
     const target = paintTarget(l);

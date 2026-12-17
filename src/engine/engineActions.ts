@@ -1,6 +1,6 @@
 import type { Layer } from '../types/document';
 import { setMaskFromAlpha } from '../state/maskActions';
-import { guardPaintable, rasterizeLayer } from '../state/layerActions';
+import { guardPixels, rasterizeLayer } from '../state/layerActions';
 import { getState, useEditorStore } from '../state/useEditorStore';
 import { removeBackground } from './backgroundRemoval';
 import { createCanvas, ctx2d } from './canvasUtils';
@@ -74,12 +74,8 @@ export async function runContentAwareFill(): Promise<void> {
     s.toast('info', 'Un motore è già in esecuzione, attendi il completamento.');
     return;
   }
-  const layer = guardPaintable();
+  const layer = guardPixels();
   if (!layer) return;
-  if (layer.editingMask) {
-    s.toast('warning', 'Esci dalla modifica maschera per usare Riempimento in base al contenuto.');
-    return;
-  }
   const w = layer.canvas.width;
   const h = layer.canvas.height;
   let weights: Uint8Array;
