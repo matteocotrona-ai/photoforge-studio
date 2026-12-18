@@ -9,6 +9,20 @@ import { addRectLayer, setupDoc } from '../helpers/editor';
 afterEach(cleanup);
 
 describe('area pannelli', () => {
+  it('su uno schermo stretto (telefono in verticale) parte compressa in icone', () => {
+    setupDoc();
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    try {
+      render(<RightSidebar />);
+      expect(screen.getByRole('complementary', { name: 'Pannelli (compressi)' })).toBeTruthy();
+      act(() => openPanel('layers'));
+      expect(screen.getByRole('tab', { name: 'Livelli' })).toBeTruthy();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+    }
+  });
+
   it('ogni scheda si apre senza errori', () => {
     setupDoc();
     render(<RightSidebar />);

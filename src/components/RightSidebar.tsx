@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronsLeft, ChevronsRight, FolderOpen, Grid3x3, History, Layers, Palette, SlidersHorizontal, Spline, type LucideIcon } from 'lucide-react';
 import { openPanel } from '../state/panels';
 import { useEditorStore } from '../state/useEditorStore';
@@ -56,14 +56,21 @@ function useGroupTab<T extends RightTab>(tabs: PanelTab<T>[], initial: T): [T, (
   return [tab, (t: T) => openPanel(t)];
 }
 
+/** Larghezza sotto la quale l'area pannelli parte compressa in icone. */
+const NARROW_SCREEN = 700;
+
 export function RightSidebar() {
-  const [collapsed, setCollapsed] = useState(false);
+  // su uno schermo stretto (telefono in verticale) i pannelli partono compressi, per lasciare spazio alla tela
+  const [collapsed, setCollapsed] = useState(() => window.innerWidth < NARROW_SCREEN);
   const request = useEditorStore((s) => s.panelRequest);
+  const firstRequest = useRef(request);
   const [top, setTop] = useGroupTab(TOP, 'color');
   const [mid, setMid] = useGroupTab(MID, 'adjust');
   const [bottom, setBottom] = useGroupTab(BOTTOM, 'layers');
   // una richiesta esplicita (menu, pulsante) riapre l'area pannelli compressa
-  useEffect(() => setCollapsed(false), [request]);
+  useEffect(() => {
+    if (request !== firstRequest.current) setCollapsed(false);
+  }, [request]);
 
   if (collapsed) {
     return (

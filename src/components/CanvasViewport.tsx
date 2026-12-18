@@ -8,6 +8,7 @@ import type { ToolPointer } from '../tools/toolUtils';
 import { BrushCursor } from './canvas/BrushCursor';
 import { RULER, Ruler } from './canvas/Rulers';
 import { TextEditorOverlay } from './canvas/TextEditorOverlay';
+import { TouchGestures } from './canvas/touchGestures';
 
 /** Area di lavoro: righelli, canvas della vista con motore di rendering, cursori, drag & drop. */
 
@@ -32,6 +33,9 @@ export function CanvasViewport() {
   const spacePan = useEditorStore((s) => s.spacePan);
   const transform = useEditorStore((s) => !!s.transform);
   const offset = showRulers ? RULER : 0;
+  const gestures = useRef(new TouchGestures());
+  // tratto iniziato con un dito: se arriva il secondo dito subito dopo, il tratto viene annullato
+  const stroke = useRef<{ at: number; entry: unknown } | null>(null);
 
   useEffect(() => {
     const c = canvasRef.current;
@@ -85,6 +89,28 @@ export function CanvasViewport() {
     };
   };
 
+  /** Il secondo dito trasforma il tocco in gesto: chiude il tratto e, se era appena iniziato, lo annulla. */
+  const cancelStroke = (p: ToolPointer) => {
+    const started = stroke.current;
+    stroke.current = null;
+    if (!started) return;
+    setDragging(false);
+    dispatchPointer('up', p);
+    const s = getState();
+    if (Date.now() - started.at < 400 && s.history[s.historyIndex] !== started.entry) s.undo();
+  };
+
+  const endPointer = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      const gesture = gestures.current.active;
+      gestures.current.up(e.pointerId);
+      if (gesture) return;
+      stroke.current = null;
+    }
+    setDragging(false);
+    dispatchPointer('up', toPointer(e));
+  };
+
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setDropHint(false);
@@ -109,22 +135,36 @@ export function CanvasViewport() {
           onPointerDown={(e) => {
             if (e.button === 2) return;
             (e.target as HTMLElement).setPointerCapture(e.pointerId);
+            if (e.pointerType === 'touch') {
+              const p = toPointer(e);
+              if (gestures.current.down(e.pointerId, { x: p.sx, y: p.sy })) {
+                cancelStroke(p);
+                return;
+              }
+              if (gestures.current.active) return;
+              const s = getState();
+              stroke.current = { at: Date.now(), entry: s.history[s.historyIndex] };
+            }
             setDragging(true);
             dispatchPointer('down', toPointer(e));
           }}
           onPointerMove={(e) => {
+            if (e.pointerType === 'touch' && gestures.current.active) {
+              const p = toPointer(e);
+              const step = gestures.current.move(e.pointerId, { x: p.sx, y: p.sy });
+              if (step) {
+                const s = getState();
+                s.setView({ panX: s.view.panX + step.dx, panY: s.view.panY + step.dy });
+                if (step.zoom !== 1) s.zoomAt(step.zoom, step.mid.x, step.mid.y);
+              }
+              return;
+            }
             const p = toPointer(e);
             getState().setCursor({ x: p.x, y: p.y });
             dispatchPointer(e.buttons ? 'move' : 'hover', p);
           }}
-          onPointerUp={(e) => {
-            setDragging(false);
-            dispatchPointer('up', toPointer(e));
-          }}
-          onPointerCancel={(e) => {
-            setDragging(false);
-            dispatchPointer('up', toPointer(e));
-          }}
+          onPointerUp={(e) => endPointer(e)}
+          onPointerCancel={(e) => endPointer(e)}
           onPointerLeave={() => useEditorStore.setState({ cursor: null })}
           onDoubleClick={(e) => dispatchPointer('dblclick', toPointer(e))}
           onContextMenu={(e) => e.preventDefault()}
